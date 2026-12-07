@@ -21,7 +21,8 @@ Definitions (agreed in design, see leaderboard/index.html "How it's counted"):
                after one of its structures died: those were stored inside it ('hangar').
   Eviction     An event where any Upwell structure had fuel, or the victim was resident, or it lost
                ships in the system during the event (defending or from hangars). Else a cleanup.
-  Credit       Every group on at least one structure kill of the event gets the event once.
+  Credit       On each structure kill, the group with the most damage. The event goes once to each
+               such group (usually one). Other groups on the mails are third parties.
 """
 import bisect, glob, json, os, sys, time
 from collections import Counter, defaultdict
@@ -100,7 +101,7 @@ def main():
         if kind[r["v"][0]] not in ("upwell", "tower"):
             continue
         own = gkey(r["v"][1], r["v"][2])
-        if not any(gkey(c, a) != own for c, a in r["a"]):
+        if not any(gkey(c, a) != own for c, a, _ in r["a"]):
             continue
         sk.append(r)
 
@@ -116,12 +117,12 @@ def main():
         sieges.append(cur)
 
     sids = {r["i"] for r in sk}
-    events, suggest = [], Counter()
+    events, suggest, co_attack = [], Counter(), Counter()
     for siege in sieges:
         s, start, end = siege[0]["s"], siege[0]["t"], siege[-1]["t"]
         if end < now - (PUBLISH_DAYS + 1) * DAY:
             continue
-        atk_keys = {gkey(c, a) for r in siege for c, a in r["a"]}
+        atk_keys = {gkey(c, a) for r in siege for c, a, _ in r["a"]}
 
         days = defaultdict(set)
         for r in window(s, start - LOOKBACK, start):
@@ -129,7 +130,7 @@ def main():
             # Losing a structure or tower module isn't evidence of living there; losing a ship is.
             if player(r["v"][1]) and kind[r["v"][0]] == "ship":
                 days[gkey(r["v"][1], r["v"][2])].add(d)
-            for c, a in r["a"]:
+            for c, a, _ in r["a"]:
                 days[gkey(c, a)].add(d)
         residents = {k: len(v) for k, v in days.items() if len(v) >= RESIDENT_DAYS and k not in atk_keys}
         top_resident = max(residents, key=residents.get) if residents else None
@@ -150,6 +151,25 @@ def main():
             owners = sorted({o for _, o in kills})
             a0, a1 = structs[0]["t"], structs[-1]["t"]
             side = set(owners) | {victim}
+            # Credit: on each structure, the group that did the most damage. Every other group on
+            # the mails is a third party until parents.json ties it to a credited group.
+            credited, everyone, atk_corps = set(), set(), set()
+            for r in structs:
+                dmg = Counter()
+                for c, a, d in r["a"]:
+                    if gkey(c, a) not in side:
+                        dmg[gkey(c, a)] += d
+                        everyone.add(gkey(c, a))
+                if dmg:
+                    credited.add(dmg.most_common(1)[0][0])
+            for r in structs:
+                for c, a, _ in r["a"]:
+                    if gkey(c, a) in credited:
+                        atk_corps.add(c)
+            third = everyone - credited
+            for t in third:
+                for g in credited:
+                    co_attack[(t, g)] += 1
             rel = Counter()
             rel_kms = []
             for r in window(s, a0 - WINDOW_BEFORE, a1 + WINDOW_AFTER + 1):
@@ -158,7 +178,7 @@ def main():
                 k = kind[r["v"][0]]
                 vk = gkey(r["v"][1], r["v"][2]) if player(r["v"][1]) else None
                 cat = "mod" if k == "module" else "def" if vk in side else \
-                      "att" if vk in atk_keys else "oth"
+                      "att" if vk in credited else "tp" if vk in third else "oth"
                 # Owner ships dying soon after one of their structures died were inside it.
                 if cat == "def" and any(0 <= r["t"] - x["t"] <= HANGAR_WINDOW for x in structs):
                     cat = "hng"
@@ -167,12 +187,6 @@ def main():
             fueled = any(r.get("fuel") for r in structs if kind[r["v"][0]] == "upwell")
             why = [w for w, ok in (("fuel", fueled), ("resident", victim in residents),
                                    ("defended", rel["def"] > 0), ("hangar", rel["hng"] > 0)) if ok]
-            atk_corps, atk_groups = set(), set()
-            for r in structs:
-                for c, a in r["a"]:
-                    if gkey(c, a) not in side:
-                        atk_corps.add(c)
-                        atk_groups.add(gkey(c, a))
             events.append({
                 "id": f"{s}_{structs[0]['i']}", "sys": s, "t0": a0, "t1": a1,
                 "ev": bool(why), "why": why, "victim": victim, "owners": owners,
@@ -180,7 +194,7 @@ def main():
                 "st": [[r["i"], r["v"][0], r["t"], r.get("fuel", 0), r.get("core", 0), r.get("svc", 0)]
                        for r in structs],
                 "rel": dict(rel), "relk": rel_kms,
-                "ac": sorted(atk_corps), "ag": sorted(atk_groups),
+                "ac": sorted(atk_corps), "ag": sorted(credited), "tp": sorted(third),
                 "_vals": [r["i"] for r in structs], "_rvals": [i for i, _ in rel_kms],
             })
 
@@ -198,7 +212,7 @@ def main():
         e["vr"] = round(sum(value(i) for i in e.pop("_rvals")))
         e["cls"] = wh_class(esi, e["sys"])
         ids.update([e["sys"]] + e["ac"])
-        for k in [e["victim"], *e["owners"], *e["res"], *e["ag"]]:
+        for k in [e["victim"], *e["owners"], *e["res"], *e["ag"], *e["tp"]]:
             ids.add(int(k[1:]))
         types.update(x[1] for x in e["st"])
     esi.names(ids | types)
@@ -219,8 +233,10 @@ def main():
     print(f"{len(events)} events ({ev} evictions, {len(events) - ev} cleanups) -> {OUT}")
     lines = [f"- {esi.name(int(o[1:]))} ({o}) -> {esi.name(int(p[1:]))} ({p}): {n} structures"
              for (o, p), n in suggest.most_common() if n >= 2]
+    lines += [f"- {esi.name(int(t[1:]))} ({t}) -> {esi.name(int(g[1:]))} ({g}): third party on {n} of their events"
+              for (t, g), n in co_attack.most_common() if n >= 2]
     if lines:
-        text = "### Possible holding groups (owner not resident, someone else was)\n" + "\n".join(lines) + "\n"
+        text = "### Possible holding groups\n" + "\n".join(lines) + "\n"
         print(text)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(text)

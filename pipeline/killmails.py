@@ -11,7 +11,7 @@ in cache/km/YYYY-MM-DD.json. Days older than the window are deleted.
 Compact record:
   i  killmail id          t  unix time        s  solar system id     m  moon id (POS)
   v  [ship/structure type, corp, alliance]    n  attacker count
-  a  [[corp, alliance], ...] distinct player attacker groups (NPCs dropped)
+  a  [[corp, alliance, damage], ...] player attacker groups with their total damage (NPCs dropped)
   it [[type, qty], ...]  every item on the mail (fitted, cargo, fuel), destroyed + dropped
   fuel  fuel units in an Upwell fuel bay (flag 172)
   core  1 if a quantum core is installed (flag 180)
@@ -23,7 +23,7 @@ from datetime import date, timedelta
 BASE = "https://data.everef.net/killmails"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "cache", "km")
-SEEN = os.path.join(OUT, "seen.json")
+SEEN = os.path.join(OUT, "seen.v2.json")  # bump the name when the record format changes
 WINDOW_DAYS = int(os.environ.get("KM_DAYS", "70"))
 UA = {"User-Agent": "evictions.fyi leaderboard (github.com/notsebtho/evictions-fyi)"}
 
@@ -54,8 +54,12 @@ def compact(km):
     }
     if km.get("moon_id"):
         rec["m"] = km["moon_id"]
-    groups = {(a.get("corporation_id", 0), a.get("alliance_id", 0)) for a in km.get("attackers", [])}
-    rec["a"] = sorted([c, al] for c, al in groups if player(c))
+    dmg = {}
+    for a in km.get("attackers", []):
+        g = (a.get("corporation_id", 0), a.get("alliance_id", 0))
+        if player(g[0]):
+            dmg[g] = dmg.get(g, 0) + a.get("damage_done", 0)
+    rec["a"] = sorted([c, al, d] for (c, al), d in dmg.items())
     items, fuel, core, svc = {}, 0, 0, 0
     for it in v.get("items", []):
         q = it.get("quantity_destroyed", 0) + it.get("quantity_dropped", 0)
@@ -112,7 +116,11 @@ def main():
         print(f"{day}: {n} killmails, {len(recs)} in wormholes", flush=True)
     keep = set(days)
     for fn in os.listdir(OUT):
-        if fn.endswith(".json") and fn != "seen.json" and fn[:-5] not in keep:
+        if fn.startswith("seen"):
+            if os.path.join(OUT, fn) != SEEN:
+                os.remove(os.path.join(OUT, fn))
+            continue
+        if fn.endswith(".json") and fn[:-5] not in keep:
             os.remove(os.path.join(OUT, fn))
             seen.pop(fn[:-5], None)
     json.dump(seen, open(SEEN, "w"))

@@ -161,7 +161,7 @@ footer a,details.how a{color:var(--accent)}
         <li>Residency only counts ships: losing a structure or a POS module on an earlier day doesn't make a group a resident.</li>
         <li>The victim's ship losses during the event are <b>defended</b>, except ones that die within an hour after one of the victim's structures. Those were parked inside it and are tagged <b>ships inside</b>.</li>
         <li>An event is an <b>eviction</b> if any Upwell structure had fuel, the victim was resident, or the victim lost ships in the system during it (defending or parked inside). Otherwise it's a <b>cleanup</b>. POS killmails carry no fuel information, so a POS needs residents or ship losses.</li>
-        <li><b>Credit</b>: every group on at least one structure kill gets the event once, however many structures died. Kills where nobody outside the owner's group took part are left out.</li>
+        <li><b>Credit</b> for each structure goes to the group that did the most damage to it, and that group gets the event once, however many structures died. Other groups on the killmails are listed as third parties and get no credit, unless they're known to belong to the credited group. Kills where nobody outside the owner's group took part are left out.</li>
         <li><b>Value</b> is the structures, their fittings and fuel at ESI average prices, so it's a rough guide.</li>
       </ul>
     </div>
@@ -245,7 +245,7 @@ function evHtml(e) {
   const why = e.ev ? e.why.map(w => `<span class="tag ok">${{fuel: "fuelled", resident: "resident", defended: "defended", hangar: "ships inside"}[w]}</span>`).join("")
                    : `<span class="tag cl">cleanup</span>`;
   const rel = e.rel || {};
-  const relTxt = [["def", "defender"], ["hng", "stored in the structures"], ["att", "attacker"], ["oth", "other"], ["mod", "POS module / deployable"]]
+  const relTxt = [["def", "defender"], ["hng", "stored in the structures"], ["att", "attacker"], ["tp", "third party"], ["oth", "other"], ["mod", "POS module / deployable"]]
     .filter(([k]) => rel[k]).map(([k, n]) => `${rel[k]} ${n}`).join(", ");
   const owners = e.owners.filter(o => o !== e.victim);
   return `<details class="ev"><summary>
@@ -258,7 +258,8 @@ function evHtml(e) {
         <td class="dim">${when(s[2])}</td><td class="dim">${D.kinds[s[1]] === "tower" ? "POS (no fuel data)" :
         [s[3] ? s[3].toLocaleString() + " fuel" : "no fuel", s[4] ? "core" : "", s[5] ? s[5] + " service" + (s[5] > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</td></tr>`).join("")}</table>
       <div class="dim">Residents before: ${e.res.length ? e.res.map(k => esc(gname(k))).join(", ") : "none seen"}</div>
-      <div class="dim">Attackers: ${e.ag.map(k => `<a href="${zk(k)}" rel="noopener">${esc(gname(k))}</a>`).join(", ")}</div>
+      <div class="dim">Credited: ${e.ag.map(k => `<a href="${zk(k)}" rel="noopener">${esc(gname(k))}</a>`).join(", ") || "nobody"}</div>
+      ${e.tp.length ? `<div class="dim">Third parties: ${e.tp.map(k => `<a href="${zk(k)}" rel="noopener">${esc(gname(k))}</a>`).join(", ")}</div>` : ""}
       ${relTxt ? `<div class="dim">Related losses: ${relTxt} (${isk(e.vr)})</div>` : ""}
       <div><a href="https://zkillboard.com/system/${e.sys}/" rel="noopener">${esc(nm(e.sys))} on zKillboard</a></div>
     </div></details>`;
