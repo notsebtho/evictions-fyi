@@ -1,7 +1,14 @@
 {
   "_comment": "Holding groups -> the group they belong to. Keys are alliance or corp IDs; values are 'a<alliance id>' or 'c<corp id>'. Names are only for humans. Kills and losses by a holding group count for its parent on the leaderboard.",
   "alliances": {
-    "99013327": {"parent": "a99005065", "name": "Hard Knocks Executors -> Hard Knocks Citizens"}
+    "99013327": {
+      "parent": "a99005065",
+      "name": "Hard Knocks Executors -> Hard Knocks Citizens"
+    },
+    "99014377": {
+      "parent": "a99013516",
+      "name": "33 Year Old Men Rage Rolling On A Friday Night -> Mercenaires Sans Frontieres."
+    }
   },
   "corporations": {}
 }
