@@ -85,6 +85,11 @@ td.nm{white-space:normal;min-width:140px}
 td .s{display:block;color:var(--muted);font-size:11px}
 td.act{text-align:right}
 .tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--muted)}
+.tag.good{border-color:var(--ok);color:var(--ok)}
+.tag.part{border-color:var(--accent);color:var(--accent)}
+tr.good td:first-child{box-shadow:inset 2px 0 var(--ok)}
+.cap{padding:6px 12px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+td.n .s{font-family:var(--sans)}
 .empty{padding:14px 12px;color:var(--muted)}
 details.how>summary{padding:4px 10px;cursor:pointer;background:var(--title);font-size:12px;color:var(--muted);list-style:none}
 details.how>summary::before{content:"+ ";color:var(--accent)}
@@ -110,31 +115,40 @@ footer{font-size:11px;color:var(--muted)}
   </section>
 
   <section class="panel">
-    <div class="ph">Add a timer</div>
+    <div class="ph">Reinforcement planner</div>
     <form class="pb" id="form" autocomplete="off">
       <div class="row">
-        <div class="seg" role="group" aria-label="Input type">
-          <button type="button" id="mEst" aria-pressed="true">From reinforce time</button>
+        <div class="seg" role="group" aria-label="Mode">
+          <button type="button" id="mPlan" aria-pressed="true">Planner</button>
           <button type="button" id="mExact" aria-pressed="false">Exact timer</button>
         </div>
-        <span class="muted" id="modeHelp">Enter when it was reinforced and the owner's timer hour. The timer hour is always UTC (EVE time).</span>
+        <span class="muted" id="modeHelp"></span>
       </div>
-      <div class="grid">
+      <div class="grid pl">
+        <label class="f"><span>Space</span>
+          <select id="space"><option value="nullsec">Nullsec</option><option value="lowsec" selected>Lowsec</option><option value="highsec">Highsec</option><option value="wormhole">Wormhole</option></select></label>
+        <label class="f"><span>Size</span>
+          <select id="size"><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+        <label class="f"><span>Defender's timer hour (UTC)</span><select id="hour"></select></label>
+        <label class="f"><span>Starting from (UTC date)</span><input type="date" id="pdate"></label>
+      </div>
+      <div class="grid pl">
+        <label class="f"><span>Your good hours: from (your time)</span><input type="time" id="pf"></label>
+        <label class="f"><span>to</span><input type="time" id="pt"></label>
+        <div class="f" style="grid-column:span 2"><span>Preferred exit days (your time)</span><div class="seg" id="days"></div></div>
+        <div class="f"><span>&nbsp;</span><div class="row"><button type="button" id="pclr">Clear</button></div></div>
+      </div>
+      <div class="grid ex" hidden>
         <label class="f"><span>Structure</span><input id="name" placeholder="Name or type"></label>
         <label class="f"><span>System</span><input id="sys" placeholder="e.g. J123456"></label>
-        <label class="f est"><span>Space</span>
-          <select id="space"><option value="nullsec">Nullsec</option><option value="lowsec" selected>Lowsec</option><option value="highsec">Highsec</option><option value="wormhole">Wormhole</option></select></label>
-        <label class="f est"><span>Size</span>
-          <select id="size"><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
-        <label class="f est"><span>Owner's timer hour (UTC)</span><select id="hour"></select></label>
-        <label class="f exact" hidden><span>Kind</span>
+        <label class="f"><span>Kind</span>
           <select id="kind"><option>Armor</option><option>Hull</option><option>Anchoring</option><option>Unanchoring</option><option>Other</option></select></label>
-        <label class="f exact" hidden><span>Window (± minutes)</span>
+        <label class="f"><span>Window (± minutes)</span>
           <select id="margin"><option value="0">Exact</option><option value="30">30</option><option value="90">90</option><option value="180">180</option></select></label>
       </div>
-      <div class="grid">
-        <label class="f"><span id="dtLabel">Reinforced at, date</span><input type="date" id="date" required></label>
-        <label class="f"><span id="tmLabel">Time</span><input type="time" id="time" required></label>
+      <div class="grid ex" hidden>
+        <label class="f"><span>Timer ends, date</span><input type="date" id="date"></label>
+        <label class="f"><span>Time</span><input type="time" id="time"></label>
         <label class="f"><span>Entered in</span><select id="itz"><option value="utc">UTC (EVE time)</option><option value="local">Your time</option></select></label>
         <div class="f"><span>&nbsp;</span><div class="row"><button type="button" id="now">Now</button></div></div>
       </div>
@@ -142,7 +156,8 @@ footer{font-size:11px;color:var(--muted)}
       <div class="row">
         <span class="err" id="err"></span>
         <span style="flex:1"></span>
-        <button type="submit" class="primary" id="add">Add to board</button>
+        <button type="button" id="copySched" class="pl">Copy schedule</button>
+        <button type="submit" class="primary ex" id="add" hidden>Add to board</button>
       </div>
     </form>
   </section>
@@ -160,12 +175,13 @@ footer{font-size:11px;color:var(--muted)}
   </section>
 
   <details class="panel how">
-    <summary>How the estimate works</summary>
+    <summary>How the planner works</summary>
     <div>
-      <p>The owner picks an hour of the day for their structures to come out of reinforcement. After a structure is reinforced, the next timer lands on that hour, and the exact day depends on when it was reinforced. Reinforce times are grouped into one-day steps, so every reinforcement inside the same step gets the same exit.</p>
-      <p>The exit window is 90 minutes either side of the timer hour for medium structures and 180 minutes either side for large ones. Large structures also get a hull timer a few days after the exit, shown as its own window. The hull gap is about 3 days in null and low, 5 in high and 2 in wormholes.</p>
-      <p>These rules were fitted to a reference calculator and match it for every space type, size and timer hour. They describe the game's usual behaviour. Check an in-game timer against the estimate when it matters, and use "Exact timer" once you can read the real one.</p>
-      <p>The board lives in this browser. "Copy share link" packs it into a URL that anyone can open to load the same timers into their own browser. It is a snapshot and does not sync after that. "Copy ping" produces text with Discord timestamps, which show each reader's own local time.</p>
+      <p>The defenders pick an hour of the day for their structure to come out of reinforcement. After a reinforcement, the next timer lands on that hour, and which day it lands on depends on when in the day the structure was reinforced. Reinforce times fall into one-day steps, so everything reinforced inside the same step comes out together. The planner lists those steps for the next seven days.</p>
+      <p>The exit window is 90 minutes either side of the timer hour for medium structures and 180 minutes either side for large ones. Large structures also get a hull timer a few days later, shown in its own column.</p>
+      <p>Every exit comes out at the defender's hour, so the time of day never changes between rows. What you control is the day. Pick the exit days that suit your fleet, in your own time, and rows that come out entirely on those days turn green. Rows that touch one of them only partly are tagged "Partly". Add your good hours as well and the note above the table says how much of each window falls inside them.</p>
+      <p>The rules were fitted to a reference calculator and match it for every space type, size and timer hour. Check an in-game timer against the planner when it matters, then use "Exact timer" to convert the real one and put it on the board.</p>
+      <p>The board lives in this browser. "Copy share link" packs it into a URL that anyone can open to load the same timers, but it does not sync after that. "Copy ping" produces text with Discord timestamps, which show each reader's own local time.</p>
     </div>
   </details>
 
@@ -183,9 +199,9 @@ const pad = (n) => String(n).padStart(2, "0");
 
 /* ---------- timer rules ---------- */
 function ceilHour(ms, r) { const d = new Date(ms); const c = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), r, 0, 0); return c < ms ? c + DAY : c; }
+function shiftOf(space, size, r) { return size === "large" ? (r === 0 ? 0 : DAY) : ((space === "wormhole" ? 2.5 : 3.5) - (r <= 12 ? 1 : 0)) * DAY; }
 function estimate(space, size, r, t) {
-  const large = size === "large";
-  const shift = large ? (r === 0 ? 0 : DAY) : ((space === "wormhole" ? 2.5 : 3.5) - (r <= 12 ? 1 : 0)) * DAY;
+  const large = size === "large", shift = shiftOf(space, size, r);
   const i = (large ? 180 : 90) * MIN, c = ceilHour(t + shift, r);
   const out = [{ kind: "Exit", start: c - i, end: c + i }];
   if (large) {
@@ -259,19 +275,23 @@ function drawClocks() {
 }
 
 /* ---------- form ---------- */
-let mode = "est", pending = [];
+let mode = "plan", pending = [], curTz = "utc", planText = "";
+const DOW = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]];
+let prefDays = new Set((store.get("efyi-days", []) || []).filter(n => Number.isInteger(n)));
+$("days").innerHTML = DOW.map(([l, n]) => `<button type="button" data-d="${n}" aria-pressed="${prefDays.has(n)}">${l}</button>`).join("");
+$("days").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-d]"); if (!b) return; const n = Number(b.dataset.d); prefDays.has(n) ? prefDays.delete(n) : prefDays.add(n); b.setAttribute("aria-pressed", String(prefDays.has(n))); store.set("efyi-days", [...prefDays]); renderRes(); });
 $("hour").innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === 12 ? " selected" : ""}>${pad(h)}:00</option>`).join("");
+const HELP = { plan: "Enter what the defenders set. The table shows when the structure comes out depending on when you reinforce it.",
+  exact: "Enter a timer read from the game (EVE time, UTC) and it converts to every zone for sharing." };
 function setMode(m) {
   mode = m;
-  $("mEst").setAttribute("aria-pressed", String(m === "est")); $("mExact").setAttribute("aria-pressed", String(m === "exact"));
-  document.querySelectorAll(".est").forEach(e => { e.hidden = m !== "est"; });
-  document.querySelectorAll(".exact").forEach(e => { e.hidden = m !== "exact"; });
-  $("dtLabel").textContent = m === "est" ? "Reinforced at, date" : "Timer ends, date";
-  $("modeHelp").textContent = m === "est" ? "Enter when it was reinforced and the owner's timer hour. The timer hour is always UTC (EVE time)." : "Enter the timer read from the game. In-game timers are in EVE time (UTC). Add a window if it is only approximate.";
+  $("mPlan").setAttribute("aria-pressed", String(m === "plan")); $("mExact").setAttribute("aria-pressed", String(m === "exact"));
+  document.querySelectorAll(".pl").forEach(e => { e.hidden = m !== "plan"; });
+  document.querySelectorAll(".ex").forEach(e => { e.hidden = m !== "exact"; });
+  $("modeHelp").textContent = HELP[m];
   renderRes();
 }
-$("mEst").onclick = () => setMode("est"); $("mExact").onclick = () => setMode("exact");
-let curTz = "utc";
+$("mPlan").onclick = () => setMode("plan"); $("mExact").onclick = () => setMode("exact");
 function fill(ms, tz) {
   const d = new Date(ms), u = tz === "utc";
   const y = u ? d.getUTCFullYear() : d.getFullYear(), mo = u ? d.getUTCMonth() : d.getMonth(), da = u ? d.getUTCDate() : d.getDate();
@@ -284,28 +304,81 @@ $("itz").onchange = () => { const ms = inputMs(); curTz = $("itz").value; store.
 function inputMs() {
   const d = $("date").value, t = $("time").value; if (!d || !t) return null;
   const [y, m, dd] = d.split("-").map(Number), [hh, mm] = t.split(":").map(Number);
-  const ms = curTz === "utc" ? Date.UTC(y, m - 1, dd, hh, mm) : new Date(y, m - 1, dd, hh, mm).getTime(); return Number.isNaN(ms) ? null : ms;
+  const ms = curTz === "utc" ? Date.UTC(y, m - 1, dd, hh, mm) : new Date(y, m - 1, dd, hh, mm).getTime();
+  return Number.isNaN(ms) ? null : ms;
 }
 function compute() {
   const t = inputMs(); if (t == null) return [];
-  if (mode === "est") return estimate($("space").value, $("size").value, Number($("hour").value), t);
   const m = Number($("margin").value) * MIN; return [{ kind: $("kind").value, start: t - m, end: t + m }];
 }
+/* planner: for each UTC day, the reinforce-time ranges and where each one comes out */
+function overlap(s, e, pf, pt) {
+  const [ph, pm] = pf.split(":").map(Number), [qh, qm] = pt.split(":").map(Number);
+  let len = ((qh * 60 + qm) - (ph * 60 + pm) + 1440) % 1440; if (len === 0) len = 1440;
+  const d0 = new Date(s); let tot = 0;
+  for (let k = -1; k <= Math.ceil((e - s) / DAY) + 1; k++) {
+    const st = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + k, ph, pm).getTime(), en = st + len * MIN;
+    tot += Math.max(0, Math.min(e, en) - Math.max(s, st));
+  }
+  return tot;
+}
+function planRows(space, size, r, startDay) {
+  const shift = shiftOf(space, size, r), bt = (((r * H - shift) % DAY) + DAY) % DAY, rows = [];
+  for (let k = 0; k < 7; k++) {
+    const D = startDay + k * DAY;
+    const segs = bt === 0 ? [{ from: D, to: D + DAY, rep: D + 12 * H }] : [{ from: D, to: D + bt, rep: D + bt - MIN }, { from: D + bt, to: D + DAY, rep: D + bt + MIN }];
+    segs.forEach(sg => rows.push({ from: sg.from, to: sg.to, w: estimate(space, size, r, sg.rep) }));
+  }
+  return rows;
+}
+const SPACE = { nullsec: "Nullsec", lowsec: "Lowsec", highsec: "Highsec", wormhole: "Wormhole" };
+function renderPlan() {
+  const pd = $("pdate").value; if (!pd) return "";
+  const space = $("space").value, size = $("size").value, r = Number($("hour").value), large = size === "large";
+  const [y, m, d] = pd.split("-").map(Number), local = ZONES[1].tz, zs = activeZones(), pf = $("pf").value, pt = $("pt").value, hasPrime = !!(pf && pt);
+  const rows = planRows(space, size, r, Date.UTC(y, m - 1, d)), lines = [];
+  const tip = (s, e) => esc(zs.map(z => `${z.label}: ${rangeStr(s, e, z.tz)}`).join("\n"));
+  const dayState = (s, e) => { if (!prefDays.size) return 0; const a = prefDays.has(new Date(s).getDay()), b = prefDays.has(new Date(e - 1).getDay()); return a && b ? 2 : a || b ? 1 : 0; };
+  const tag = (s, e) => { const k = dayState(s, e); return k === 2 ? ` <span class="tag good">Good day</span>` : k === 1 ? ` <span class="tag part">Partly</span>` : ""; };
+  const win = (s, e) => `<td class="n" title="${tip(s, e)}">${rangeStr(s, e, "UTC")}<span class="s">${rangeStr(s, e, local)}${tag(s, e)}</span></td>`;
+  const reinf = (r0) => { const end = r0.to % DAY === 0 ? "24:00" : timeStr(r0.to, "UTC"), rl = rangeStr(r0.from, r0.to, local);
+    return `<td class="n" title="${tip(r0.from, r0.to)}">${dayStr(r0.from, "UTC")} ${timeStr(r0.from, "UTC")}\u2013${end}<span class="s">${rl}</span></td>`; };
+  const body = rows.map(rw => {
+    const ex = rw.w[0], hu = rw.w[1];
+    const good = dayState(ex.start, ex.end) === 2;
+    lines.push(`Reinforce ${dayStr(rw.from, "UTC")} ${timeStr(rw.from, "UTC")}\u2013${rw.to % DAY === 0 ? "24:00" : timeStr(rw.to, "UTC")} UTC -> exit ${rangeStr(ex.start, ex.end, "UTC")} UTC (<t:${Math.floor(ex.start / 1000)}:F>)` + (hu ? `, hull ${rangeStr(hu.start, hu.end, "UTC")} UTC` : ""));
+    return `<tr class="${good ? "good" : ""}">${reinf(rw)}${win(ex.start, ex.end)}${large ? win(hu.start, hu.end) : ""}</tr>`;
+  }).join("");
+  planText = `${SPACE[space]} ${size}, defender hour ${pad(r)}:00 UTC\n` + lines.join("\n");
+  let hrs = "";
+  if (hasPrime && rows.length) {
+    const ex = rows[0].w[0], len = (ex.end - ex.start) / H, ov = overlap(ex.start, ex.end, pf, pt) / H, f = (n) => (Math.round(n * 10) / 10).toString();
+    hrs = ` Every exit window is ${f(len)}h long and ${f(ov)}h of it falls inside your good hours.`;
+    const hu = rows[0].w[1]; if (hu) hrs += ` For the hull window it is ${f(overlap(hu.start, hu.end, pf, pt) / H)}h of ${f((hu.end - hu.start) / H)}h.`;
+  }
+  return `<div class="win"><div class="k">${SPACE[space]} \u00b7 ${size === "large" ? "Large" : "Medium"} \u00b7 defender hour ${pad(r)}:00 UTC</div>
+    <div class="cap">Top line is UTC, second line is your time (${esc(city)}). Hover a row for the other zones.${prefDays.size ? " Green rows come out entirely on your preferred days." : ""}${hrs}</div>
+    <div class="scroll"><table><thead><tr><th>If reinforced</th><th>It comes out</th>${large ? "<th>Hull timer</th>" : ""}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
 function renderRes() {
-  const box = $("res"); pending = compute(); $("err").textContent = "";
+  const box = $("res"); $("err").textContent = "";
+  if (mode === "plan") { pending = []; const h = renderPlan(); box.hidden = !h; box.innerHTML = h; return; }
+  pending = compute();
   if (!pending.length) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   const zs = activeZones();
   box.innerHTML = pending.map(w => {
     const rows = zs.map(z => `<tr><td class="muted">${esc(z.label)}</td><td class="n">${rangeStr(w.start, w.end, z.tz)}</td></tr>`).join("");
-    return `<div class="win"><div class="k">${esc(w.kind)} timer${mode === "est" ? " (estimate)" : ""}</div>
+    return `<div class="win"><div class="k">${esc(w.kind)} timer</div>
       <div class="big">${rangeStr(w.start, w.end, "UTC")} <span class="muted" style="font-size:12px">UTC</span></div>
       <div class="sub" data-cd="${w.start}|${w.end}"></div>
       <div class="scroll"><table><tbody>${rows}</tbody></table></div></div>`;
   }).join("");
   tick();
 }
-["space", "size", "hour", "kind", "margin", "date", "time"].forEach(id => $(id).addEventListener("input", renderRes));
+["space", "size", "hour", "kind", "margin", "date", "time", "pdate", "pf", "pt"].forEach(id => $(id).addEventListener("input", () => { if (id === "pf" || id === "pt") store.set("efyi-prime", [$("pf").value, $("pt").value]); renderRes(); }));
+$("pclr").onclick = () => { $("pf").value = $("pt").value = ""; prefDays.clear(); document.querySelectorAll("#days button").forEach(b => b.setAttribute("aria-pressed", "false")); store.set("efyi-prime", ["", ""]); store.set("efyi-days", []); renderRes(); };
+$("copySched").onclick = () => { if (!planText) return toast("Pick a start date first"); copy(planText, "Schedule copied"); };
 function status(w, now) {
   if (now < w.start) return { cls: "", txt: `in ${cdStr(w.start - now)}` };
   if (now <= w.end) return { cls: "live", txt: `in window, ${cdStr(w.end - now)} left` };
@@ -318,7 +391,7 @@ const save = () => store.set("efyi-timers", timers);
 const keyOf = (t) => [t.name, t.sys, t.kind, t.start, t.end].join("|");
 function addTimers(list) { const have = new Set(timers.map(keyOf)); let n = 0; list.forEach(t => { if (!have.has(keyOf(t))) { timers.push(t); have.add(keyOf(t)); n++; } }); save(); renderBoard(); return n; }
 $("form").addEventListener("submit", (ev) => {
-  ev.preventDefault(); pending = compute();
+  ev.preventDefault(); if (mode !== "exact") return; pending = compute();
   if (!pending.length) { $("err").textContent = "Enter a date and time first."; return; }
   const name = $("name").value.trim(), sys = $("sys").value.trim();
   addTimers(pending.map(w => ({ name, sys, kind: w.kind, start: w.start, end: w.end })));
@@ -394,7 +467,8 @@ function tick() {
 setInterval(() => { drawClocks(); tick(); }, 1000);
 
 curTz = store.get("efyi-itz", "utc") === "local" ? "local" : "utc"; $("itz").value = curTz;
-buildZones(); drawClocks(); setNow(); setMode("est"); renderBoard(); importHash(); tick();
+{ const d = new Date(); $("pdate").value = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; const pr = store.get("efyi-prime", ["", ""]); if (Array.isArray(pr)) { $("pf").value = pr[0] || ""; $("pt").value = pr[1] || ""; } }
+buildZones(); drawClocks(); setNow(); setMode("plan"); renderBoard(); importHash(); tick();
 })();
 </script>
 </body>
