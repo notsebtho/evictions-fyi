@@ -109,7 +109,7 @@ footer a,details.how a{color:var(--accent)}
   <section class="panel">
     <div class="bar">
       <div class="seg" id="win" role="group" aria-label="Period">
-        <button data-v="1">24H</button><button data-v="7">7D</button><button data-v="30" aria-pressed="true">30D</button>
+        <button data-v="1">24H</button><button data-v="7">7D</button><button data-v="30" aria-pressed="true">30D</button><button data-v="60">60D</button>
       </div>
       <div class="seg" id="cls" role="group" aria-label="Wormhole class">
         <button data-v="all" aria-pressed="true">All</button><button data-v="C1">C1</button><button data-v="C2">C2</button><button data-v="C3">C3</button><button data-v="C4">C4</button><button data-v="C5">C5</button><button data-v="C6">C6</button>
@@ -169,8 +169,9 @@ footer a,details.how a{color:var(--accent)}
         <li><b>Residents</b> are groups seen on killmails in the system (killing or dying, Sleepers included) on 3 or more days in the 30 days before the event. The attackers never count as residents.</li>
         <li><b>Victim</b> is the group that owned the structures, unless the owner is a small corp with no alliance that didn't live there. Then it's treated as a holding corp and the main resident group is the victim, skipping any group that flew with the attackers.</li>
         <li>Residency only counts killmails of ships. Shooting structures (which is what bashers do) or losing them doesn't make a group a resident.</li>
-        <li>The victim's ship losses during the event are <b>defended</b>, except ones that die within an hour after one of the victim's structures. Those were parked inside it and are tagged <b>ships inside</b>.</li>
-        <li>An event is an <b>eviction</b> if any Upwell structure had fuel, the victim was resident, or the victim lost ships in the system during it (defending or parked inside). Otherwise it's a <b>cleanup</b>. POS killmails carry no fuel information, so a POS needs residents or ship losses.</li>
+        <li>The victim's ship losses with a pilot on the killmail are <b>defended</b>. Its losses with no pilot are empty hulls that were parked in a structure or a POS forcefield, tagged <b>ships inside</b>.</li>
+        <li>Attackers often board dropped hulls and blow them up for the insurance. Those killmails show the attacker as the victim, so an attacking-side loss within an hour after a structure died, shot only by the attacking side, also counts as <b>ships inside</b>.</li>
+        <li>An event is an <b>eviction</b> if any Upwell structure had fuel, the victim was resident, or the victim lost ships in the system during it (defending, or hulls that were parked inside). Otherwise it's a <b>cleanup</b>. POS killmails carry no fuel information, so a POS needs residents or ship losses.</li>
         <li><b>Credit</b> for each structure goes to the group that did the most damage to it, and that group gets the event once, however many structures died. Other groups on the killmails are listed as third parties and get no credit, unless they're known to belong to the credited group. Kills where nobody outside the owner's group took part are left out.</li>
         <li><b>Value</b> is the structures, their fittings and fuel at ESI average prices, so it's a rough guide.</li>
       </ul>
@@ -269,7 +270,7 @@ function evHtml(e) {
   const why = e.ev ? e.why.map(w => `<span class="tag ok">${{fuel: "fuelled", resident: "resident", defended: "defended", hangar: "ships inside"}[w]}</span>`).join("")
                    : `<span class="tag cl">cleanup</span>`;
   const rel = e.rel || {};
-  const relTxt = [["def", "defender"], ["hng", "stored in the structures"], ["att", "attacker"], ["tp", "third party"], ["oth", "other"], ["mod", "POS module / deployable"]]
+  const relTxt = [["def", "defender"], ["hng", "empty hulls"], ["brd", "hulls boarded by attackers"], ["att", "attacker"], ["tp", "third party"], ["oth", "other"], ["mod", "POS module / deployable"]]
     .filter(([k]) => rel[k]).map(([k, n]) => `${rel[k]} ${n}`).join(", ");
   const owners = e.owners.filter(o => o !== e.victim);
   return `<details class="ev"><summary>
@@ -322,7 +323,7 @@ fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   D = d;
   if (/^#[ac]\d+$/.test(location.hash)) st.sel = location.hash.slice(1);
   const ev = d.events.filter(e => e.ev).length;
-  $("#snap").innerHTML = `Killmails through <b>${when(d.through)} UTC</b> · ${ev} evictions and ${d.events.length - ev} cleanups in the last 30 days`;
+  $("#snap").innerHTML = `Killmails through <b>${when(d.through)} UTC</b> · ${ev} evictions and ${d.events.length - ev} cleanups in the last 60 days`;
   render();
 }).catch(() => { $("#snap").textContent = "Couldn't load the leaderboard data."; });
 </script>

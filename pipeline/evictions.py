@@ -17,8 +17,11 @@ Definitions (agreed in design, see leaderboard/index.html "How it's counted"):
                group seen on the most days instead, skipping groups that flew with the attackers.
   Event        One victim within one siege. ID: <system id>_<first structure killmail id>.
   Residency only counts killmails of ships: shooting or losing structures doesn't count.
-  Losses       The victim's ship losses during the event are 'defended', except those within an hour
-               after one of its structures died: those were stored inside it ('hangar').
+  Losses       The victim's piloted ship losses during the event are 'defended'. Its empty hulls
+               (no pilot on the mail) were parked in the structures or a POS forcefield ('hangar').
+               Attackers often board dropped hulls and blow them up for insurance: an attacking-side
+               loss within an hour after a structure died, shot only by the attacking side, is a
+               boarded hull and also counts as 'hangar'.
   Eviction     An event where any Upwell structure had fuel, or the victim was resident, or it lost
                ships in the system during the event (defending or from hangars). Else a cleanup.
   Credit       On each structure kill, the group with the most damage. The event goes once to each
@@ -36,9 +39,9 @@ GAP = 4 * DAY
 LOOKBACK = 30 * DAY
 RESIDENT_DAYS = 3
 HOLDING_MAX_MEMBERS = 5
-PUBLISH_DAYS = 30
+PUBLISH_DAYS = 60
 WINDOW_BEFORE, WINDOW_AFTER = 12 * 3600, 6 * 3600  # related losses around the structure kills
-HANGAR_WINDOW = 3600  # owner ships killed this soon after their structure died were stored in it
+HANGAR_WINDOW = 3600  # attacker losses this soon after a structure died, shot by their own side, were boarded hulls
 
 UPWELL_CATEGORY, TOWER_GROUP = 65, 365
 RELATED_CATEGORIES = {22, 23, 46}  # deployables, starbase modules, orbitals (customs offices)
@@ -186,16 +189,22 @@ def main():
                     continue
                 k = kind[r["v"][0]]
                 vk = gkey(r["v"][1], r["v"][2]) if player(r["v"][1]) else None
-                cat = "mod" if k == "module" else "def" if vk in side else \
-                      "att" if vk in credited else "tp" if vk in third else "oth"
-                # Owner ships dying soon after one of their structures died were inside it.
-                if cat == "def" and any(0 <= r["t"] - x["t"] <= HANGAR_WINDOW for x in structs):
-                    cat = "hng"
+                if k == "module":
+                    cat = "mod"
+                elif vk in side:
+                    cat = "def" if r.get("vc") else "hng"  # no pilot: an empty hull from storage
+                elif vk in everyone:
+                    shooters = {gkey(c, a) for c, a, _ in r["a"]}
+                    boarded = shooters <= everyone and any(
+                        0 <= r["t"] - x["t"] <= HANGAR_WINDOW for x in structs)
+                    cat = "brd" if boarded else "att" if vk in credited else "tp"
+                else:
+                    cat = "oth"
                 rel[cat] += 1
                 rel_kms.append([r["i"], cat])
             fueled = any(r.get("fuel") for r in structs if kind[r["v"][0]] == "upwell")
             why = [w for w, ok in (("fuel", fueled), ("resident", victim in residents),
-                                   ("defended", rel["def"] > 0), ("hangar", rel["hng"] > 0)) if ok]
+                                   ("defended", rel["def"] > 0), ("hangar", rel["hng"] + rel["brd"] > 0)) if ok]
             events.append({
                 "id": f"{s}_{structs[0]['i']}", "sys": s, "t0": a0, "t1": a1,
                 "ev": bool(why), "why": why, "victim": victim, "owners": owners,

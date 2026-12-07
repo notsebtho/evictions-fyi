@@ -15,6 +15,7 @@ Compact record:
   it [[type, qty], ...]  every item on the mail (fitted, cargo, fuel), destroyed + dropped
   fuel  fuel units in an Upwell fuel bay (flag 172)
   core  1 if a quantum core is installed (flag 180)
+  vc    1 if the victim had a pilot (character_id); absent for empty hulls
   svc   number of fitted service modules (flags 164-171)
 """
 import calendar, io, json, os, sys, tarfile, time, urllib.request
@@ -23,8 +24,8 @@ from datetime import date, timedelta
 BASE = "https://data.everef.net/killmails"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "cache", "km")
-SEEN = os.path.join(OUT, "seen.v2.json")  # bump the name when the record format changes
-WINDOW_DAYS = int(os.environ.get("KM_DAYS", "70"))
+SEEN = os.path.join(OUT, "seen.v3.json")  # bump the name when the record format changes
+WINDOW_DAYS = int(os.environ.get("KM_DAYS", "100"))  # 60 shown + 30 residency lookback + slack
 UA = {"User-Agent": "evictions.fyi leaderboard (github.com/notsebtho/evictions-fyi)"}
 
 
@@ -52,6 +53,8 @@ def compact(km):
         "v": [v.get("ship_type_id", 0), v.get("corporation_id", 0), v.get("alliance_id", 0)],
         "n": len(km.get("attackers", [])),
     }
+    if v.get("character_id"):
+        rec["vc"] = 1
     if km.get("moon_id"):
         rec["m"] = km["moon_id"]
     dmg = {}
