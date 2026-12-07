@@ -52,9 +52,10 @@ jobs:
 
       - name: Commit data if it changed
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add leaderboard/data.json
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Refresh eviction leaderboard"
+          git commit -m "Refresh eviction leaderboard"
           git pull --rebase
           git push
