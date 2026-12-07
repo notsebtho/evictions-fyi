@@ -14,9 +14,9 @@ Definitions (agreed in design, see leaderboard/index.html "How it's counted"):
                attackers are never residents.
   Victim       The structure owner's group. If the owner isn't resident, is a corp with no
                alliance and has 5 or fewer members (a holding corp), the victim is the resident
-               group seen on the most days instead.
+               group seen on the most days instead, skipping groups that flew with the attackers.
   Event        One victim within one siege. ID: <system id>_<first structure killmail id>.
-  Residency only counts ship losses and kills; losing a structure or POS module doesn't count.
+  Residency only counts killmails of ships: shooting or losing structures doesn't count.
   Losses       The victim's ship losses during the event are 'defended', except those within an hour
                after one of its structures died: those were stored inside it ('hangar').
   Eviction     An event where any Upwell structure had fuel, or the victim was resident, or it lost
@@ -124,16 +124,25 @@ def main():
             continue
         atk_keys = {gkey(c, a) for r in siege for c, a, _ in r["a"]}
 
-        days = defaultdict(set)
+        days, allies = defaultdict(set), set()
         for r in window(s, start - LOOKBACK, start):
+            shooters = {gkey(c, a) for c, a, _ in r["a"]}
+            if shooters & atk_keys:
+                allies |= shooters  # flew alongside this siege's attackers: not who got evicted
+            # Only ship kills and losses show someone living there. Shooting structures doesn't
+            # (that's what bashers do), and neither does losing one.
+            if kind[r["v"][0]] != "ship":
+                continue
             d = r["t"] // DAY
-            # Losing a structure or tower module isn't evidence of living there; losing a ship is.
-            if player(r["v"][1]) and kind[r["v"][0]] == "ship":
+            if player(r["v"][1]):
                 days[gkey(r["v"][1], r["v"][2])].add(d)
-            for c, a, _ in r["a"]:
-                days[gkey(c, a)].add(d)
+            for k in shooters:
+                days[k].add(d)
         residents = {k: len(v) for k, v in days.items() if len(v) >= RESIDENT_DAYS and k not in atk_keys}
-        top_resident = max(residents, key=residents.get) if residents else None
+        # A holding corp's structures are pinned on the top resident, but never on a group that
+        # flew with the attackers (that's a friend helping, not the one being evicted).
+        hosts = {k: n for k, n in residents.items() if k not in allies}
+        top_resident = max(hosts, key=hosts.get) if hosts else None
 
         groups = defaultdict(list)
         for r in siege:
