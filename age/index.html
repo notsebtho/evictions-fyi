@@ -25,6 +25,10 @@ p{margin:0}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 header.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:8px}
 h1{margin:0;font:600 15px var(--sans);color:var(--accent);letter-spacing:.02em}
+nav{display:flex;gap:14px;font-size:12px;margin-left:auto}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--fg)}
+nav a[aria-current]{border-bottom:1px solid var(--accent)}
 .snap{font-size:12px;color:var(--muted)}
 .snap b{color:var(--fg);font-weight:500}
 button{font:inherit;font-size:12px;border-radius:0;border:1px solid var(--line2);background:var(--title);color:var(--fg);padding:5px 14px;cursor:pointer}
@@ -92,6 +96,7 @@ footer a,details.how a{color:var(--accent)}
   <header class="top">
     <h1>Structure Age</h1>
     <div class="snap" id="snap">Loading the ID curve…</div>
+    <nav><a href="/">Home</a><a href="/age/" aria-current="page">Structure Age</a><a href="/timer/">Timers</a></nav>
   </header>
 
   <form class="panel" id="form">

@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Timers</title>
+<meta name="description" content="Work out when a reinforced EVE Online structure comes out, see it in every timezone, and keep a board of timers.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --bg:#08090b; --panel:#0f1114; --title:#181b1f; --row:#13161a; --line:#262a30; --line2:#363b43;
+  --fg:#d4d8dc; --muted:#7a828b; --accent:#f2a33a; --accent-dim:#8a5d1e; --accent-fg:#14100a;
+  --warn:#e5603c; --ok:#79b97c;
+  --sans:"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,Consolas,"SFMono-Regular","Courier New",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:16px 40px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:grid;gap:10px}
+.wrap>*{min-width:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:8px}
+h1{margin:0;font:600 15px var(--sans);color:var(--accent);letter-spacing:.02em}
+nav{display:flex;gap:14px;font-size:12px;margin-left:auto}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--fg)}
+nav a[aria-current]{border-bottom:1px solid var(--accent)}
+button,select,input{font:inherit;font-size:12px;border-radius:0;border:1px solid var(--line2);background:#0a0b0d;color:var(--fg);padding:5px 8px}
+input[type=date],input[type=time]{color-scheme:dark}
+button{background:var(--title);padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent);color:var(--accent-fg)}
+button:disabled{opacity:.45;cursor:default}
+button.x{padding:2px 8px;color:var(--muted)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.panel{background:var(--panel);border:1px solid var(--line);min-width:0}
+.ph{background:var(--title);border-bottom:1px solid var(--line);padding:4px 10px;font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ph .sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.ph button{padding:1px 8px;font-size:11px}
+.pb{padding:10px 12px;display:grid;gap:10px}
+/* clocks */
+.clocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.clk{padding:7px 10px;display:grid;gap:1px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.clk .l{font-size:11px;color:var(--muted)}
+.clk .t{font:500 18px var(--mono);font-variant-numeric:tabular-nums}
+.clk .d{font-size:11px;color:var(--muted)}
+.clk.utc{box-shadow:inset 0 0 0 1px var(--accent)}
+.clk.utc .t{color:var(--accent)}
+.zones{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);padding:6px 12px;border-top:1px solid var(--line)}
+.zones label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.zones input{padding:0;accent-color:var(--accent)}
+/* form */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px}
+.f{display:grid;gap:3px;min-width:0}
+.f>span{font-size:11px;color:var(--muted)}
+.f input,.f select{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.seg{display:inline-flex}
+.seg button{border-right-width:0}
+.seg button:last-child{border-right-width:1px}
+.seg button[aria-pressed=true]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+.err{color:var(--warn)}
+/* results */
+.res{display:grid;gap:8px}
+.win{border:1px solid var(--line);}
+.win>.k{background:var(--title);padding:3px 10px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.win .big{font:500 20px/1.2 var(--mono);color:var(--accent);padding:8px 12px 2px;font-variant-numeric:tabular-nums}
+.win .sub{padding:0 12px 8px;font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:4px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-weight:400;font-size:12px;color:var(--muted);background:var(--title)}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+tr.live td{background:#241a0c}
+tr.live td.cd{color:var(--accent)}
+tr.past td{opacity:.45}
+tbody tr:not(.live):hover td{background:var(--row)}
+td.nm{white-space:normal;min-width:140px}
+td .s{display:block;color:var(--muted);font-size:11px}
+td.act{text-align:right}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--muted)}
+.empty{padding:14px 12px;color:var(--muted)}
+details.how>summary{padding:4px 10px;cursor:pointer;background:var(--title);font-size:12px;color:var(--muted);list-style:none}
+details.how>summary::before{content:"+ ";color:var(--accent)}
+details.how[open]>summary::before{content:"\2212  "}
+details.how[open]>summary{border-bottom:1px solid var(--line)}
+details.how>div{padding:10px 12px 12px;display:grid;gap:8px;max-width:80ch}
+footer{font-size:11px;color:var(--muted)}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--title);border:1px solid var(--accent);padding:6px 14px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Timers</h1>
+    <nav><a href="/">Home</a><a href="/age/">Structure Age</a><a href="/timer/" aria-current="page">Timers</a></nav>
+  </header>
+
+  <section class="panel">
+    <div class="ph">Clocks</div>
+    <div class="clocks" id="clocks"></div>
+    <div class="zones" id="zones" aria-label="Zones to show"></div>
+  </section>
+
+  <section class="panel">
+    <div class="ph">Add a timer</div>
+    <form class="pb" id="form" autocomplete="off">
+      <div class="row">
+        <div class="seg" role="group" aria-label="Input type">
+          <button type="button" id="mEst" aria-pressed="true">From reinforce time</button>
+          <button type="button" id="mExact" aria-pressed="false">Exact timer</button>
+        </div>
+        <span class="muted" id="modeHelp">Enter when it was reinforced and the owner's timer hour. Everything is UTC (EVE time).</span>
+      </div>
+      <div class="grid">
+        <label class="f"><span>Structure</span><input id="name" placeholder="Name or type"></label>
+        <label class="f"><span>System</span><input id="sys" placeholder="e.g. J123456"></label>
+        <label class="f est"><span>Space</span>
+          <select id="space"><option value="nullsec">Nullsec</option><option value="lowsec" selected>Lowsec</option><option value="highsec">Highsec</option><option value="wormhole">Wormhole</option></select></label>
+        <label class="f est"><span>Size</span>
+          <select id="size"><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+        <label class="f est"><span>Owner's timer hour (UTC)</span><select id="hour"></select></label>
+        <label class="f exact" hidden><span>Kind</span>
+          <select id="kind"><option>Armor</option><option>Hull</option><option>Anchoring</option><option>Unanchoring</option><option>Other</option></select></label>
+        <label class="f exact" hidden><span>Window (± minutes)</span>
+          <select id="margin"><option value="0">Exact</option><option value="30">30</option><option value="90">90</option><option value="180">180</option></select></label>
+      </div>
+      <div class="grid">
+        <label class="f"><span id="dtLabel">Reinforced at, date (UTC)</span><input type="date" id="date" required></label>
+        <label class="f"><span id="tmLabel">Time (UTC)</span><input type="time" id="time" required></label>
+        <div class="f"><span>&nbsp;</span><div class="row"><button type="button" id="now">Now</button></div></div>
+      </div>
+      <div class="res" id="res" hidden></div>
+      <div class="row">
+        <span class="err" id="err"></span>
+        <span style="flex:1"></span>
+        <button type="submit" class="primary" id="add">Add to board</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="ph">Board
+      <span class="sp">
+        <button type="button" id="copyAll">Copy ping</button>
+        <button type="button" id="share">Copy share link</button>
+        <button type="button" id="clrPast">Clear expired</button>
+        <button type="button" id="clrAll">Clear all</button>
+      </span>
+    </div>
+    <div class="scroll" id="board"></div>
+  </section>
+
+  <details class="panel how">
+    <summary>How the estimate works</summary>
+    <div>
+      <p>The owner picks an hour of the day for their structures to come out of reinforcement. After a structure is reinforced, the next timer lands on that hour, and the exact day depends on when it was reinforced. Reinforce times are grouped into one-day steps, so every reinforcement inside the same step gets the same exit.</p>
+      <p>The exit window is 90 minutes either side of the timer hour for medium structures and 180 minutes either side for large ones. Large structures also get a hull timer a few days after the exit, shown as its own window. The hull gap is about 3 days in null and low, 5 in high and 2 in wormholes.</p>
+      <p>These rules were fitted to a reference calculator and match it for every space type, size and timer hour. They describe the game's usual behaviour. Check an in-game timer against the estimate when it matters, and use "Exact timer" once you can read the real one.</p>
+      <p>The board lives in this browser. "Copy share link" packs it into a URL that anyone can open to load the same timers into their own browser. It is a snapshot and does not sync after that. "Copy ping" produces text with Discord timestamps, which show each reader's own local time.</p>
+    </div>
+  </details>
+
+  <footer>EVE Online and all related marks are property of CCP hf.</footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const DAY = 864e5, H = 36e5, MIN = 6e4;
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+
+/* ---------- timer rules ---------- */
+function ceilHour(ms, r) { const d = new Date(ms); const c = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), r, 0, 0); return c < ms ? c + DAY : c; }
+function estimate(space, size, r, t) {
+  const large = size === "large";
+  const shift = large ? (r === 0 ? 0 : DAY) : ((space === "wormhole" ? 2.5 : 3.5) - (r <= 12 ? 1 : 0)) * DAY;
+  const i = (large ? 180 : 90) * MIN, c = ceilHour(t + shift, r);
+  const out = [{ kind: "Exit", start: c - i, end: c + i }];
+  if (large) {
+    const off = space === "highsec" ? 4.5 * DAY : space === "wormhole" ? 1.5 * DAY : 2.5 * DAY;
+    out.push({ kind: "Hull", start: ceilHour(c - i + off, r) - i, end: ceilHour(c + i + off, r) + i });
+  }
+  return out;
+}
+
+/* ---------- zones ---------- */
+const localTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { return "UTC"; } })();
+const ZONES = [
+  { id: "utc", label: "EVE / UTC", tz: "UTC", fixed: true },
+  { id: "local", label: "Your time", tz: localTz, fixed: true },
+  { id: "pac", label: "US Pacific", tz: "America/Los_Angeles" },
+  { id: "mtn", label: "US Mountain", tz: "America/Denver" },
+  { id: "cen", label: "US Central", tz: "America/Chicago" },
+  { id: "est", label: "US Eastern", tz: "America/New_York" },
+  { id: "uk", label: "UK", tz: "Europe/London" },
+  { id: "eu", label: "EU Central", tz: "Europe/Berlin" },
+  { id: "tr", label: "EU Eastern", tz: "Europe/Istanbul" },
+  { id: "msk", label: "Moscow", tz: "Europe/Moscow" },
+  { id: "cn", label: "China", tz: "Asia/Shanghai" },
+  { id: "au", label: "Australia East", tz: "Australia/Sydney" },
+];
+const DEFAULT_ON = ["pac", "est", "uk", "eu", "au"];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+let zonesOn = new Set(store.get("efyi-zones", DEFAULT_ON));
+const activeZones = () => ZONES.filter(z => z.fixed || zonesOn.has(z.id));
+const fmtCache = {};
+function parts(ms, tz, o) {
+  const key = tz + JSON.stringify(o);
+  const f = fmtCache[key] || (fmtCache[key] = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", ...o }));
+  const r = {}; f.formatToParts(new Date(ms)).forEach(p => { r[p.type] = p.value; }); return r;
+}
+const dayStr = (ms, tz) => { const p = parts(ms, tz, { weekday: "short", day: "numeric", month: "short" }); return `${p.weekday} ${p.day} ${p.month}`; };
+const timeStr = (ms, tz) => { const p = parts(ms, tz, { hour: "2-digit", minute: "2-digit" }); return `${p.hour}:${p.minute}`; };
+function rangeStr(s, e, tz) {
+  if (s === e) return `${dayStr(s, tz)} ${timeStr(s, tz)}`;
+  return dayStr(s, tz) === dayStr(e, tz) ? `${dayStr(s, tz)} ${timeStr(s, tz)}–${timeStr(e, tz)}` : `${dayStr(s, tz)} ${timeStr(s, tz)} – ${dayStr(e, tz)} ${timeStr(e, tz)}`;
+}
+function cdStr(ms) {
+  let s = Math.max(0, Math.floor(ms / 1000)); const d = Math.floor(s / 86400); s -= d * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+  if (d) return `${d}d ${h}h ${pad(m)}m`;
+  if (h) return `${h}h ${pad(m)}m ${pad(s)}s`;
+  return `${m}m ${pad(s)}s`;
+}
+
+/* ---------- clocks ---------- */
+function buildZones() {
+  $("zones").innerHTML = ZONES.filter(z => !z.fixed).map(z => `<label><input type="checkbox" data-z="${z.id}" ${zonesOn.has(z.id) ? "checked" : ""}> ${esc(z.label)}</label>`).join("");
+}
+$("zones").addEventListener("change", (ev) => {
+  const id = ev.target.getAttribute("data-z"); if (!id) return;
+  ev.target.checked ? zonesOn.add(id) : zonesOn.delete(id);
+  store.set("efyi-zones", [...zonesOn]); drawClocks(); renderRes(); renderBoard();
+});
+function drawClocks() {
+  const now = Date.now();
+  $("clocks").innerHTML = activeZones().map(z => {
+    const t = parts(now, z.tz, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return `<div class="clk${z.id === "utc" ? " utc" : ""}"><span class="l">${esc(z.label)}</span><span class="t">${t.hour}:${t.minute}:${t.second}</span><span class="d">${dayStr(now, z.tz)}</span></div>`;
+  }).join("");
+}
+
+/* ---------- form ---------- */
+let mode = "est", pending = [];
+$("hour").innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === 12 ? " selected" : ""}>${pad(h)}:00</option>`).join("");
+function setMode(m) {
+  mode = m;
+  $("mEst").setAttribute("aria-pressed", String(m === "est")); $("mExact").setAttribute("aria-pressed", String(m === "exact"));
+  document.querySelectorAll(".est").forEach(e => { e.hidden = m !== "est"; });
+  document.querySelectorAll(".exact").forEach(e => { e.hidden = m !== "exact"; });
+  $("dtLabel").textContent = m === "est" ? "Reinforced at, date (UTC)" : "Timer ends, date (UTC)";
+  $("tmLabel").textContent = "Time (UTC)";
+  $("modeHelp").textContent = m === "est" ? "Enter when it was reinforced and the owner's timer hour. Everything is UTC (EVE time)." : "Enter the timer read from the game, in UTC. Add a window if it is only approximate.";
+  renderRes();
+}
+$("mEst").onclick = () => setMode("est"); $("mExact").onclick = () => setMode("exact");
+function setNow() { const d = new Date(); $("date").value = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; $("time").value = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; renderRes(); }
+$("now").onclick = setNow;
+function inputMs() {
+  const d = $("date").value, t = $("time").value; if (!d || !t) return null;
+  const [y, m, dd] = d.split("-").map(Number), [hh, mm] = t.split(":").map(Number);
+  const ms = Date.UTC(y, m - 1, dd, hh, mm); return Number.isNaN(ms) ? null : ms;
+}
+function compute() {
+  const t = inputMs(); if (t == null) return [];
+  if (mode === "est") return estimate($("space").value, $("size").value, Number($("hour").value), t);
+  const m = Number($("margin").value) * MIN; return [{ kind: $("kind").value, start: t - m, end: t + m }];
+}
+function renderRes() {
+  const box = $("res"); pending = compute(); $("err").textContent = "";
+  if (!pending.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  const zs = activeZones();
+  box.innerHTML = pending.map(w => {
+    const rows = zs.map(z => `<tr><td class="muted">${esc(z.label)}</td><td class="n">${rangeStr(w.start, w.end, z.tz)}</td></tr>`).join("");
+    return `<div class="win"><div class="k">${esc(w.kind)} timer${mode === "est" ? " (estimate)" : ""}</div>
+      <div class="big">${rangeStr(w.start, w.end, "UTC")} <span class="muted" style="font-size:12px">UTC</span></div>
+      <div class="sub" data-cd="${w.start}|${w.end}"></div>
+      <div class="scroll"><table><tbody>${rows}</tbody></table></div></div>`;
+  }).join("");
+  tick();
+}
+["space", "size", "hour", "kind", "margin", "date", "time"].forEach(id => $(id).addEventListener("input", renderRes));
+function status(w, now) {
+  if (now < w.start) return { cls: "", txt: `in ${cdStr(w.start - now)}` };
+  if (now <= w.end) return { cls: "live", txt: `in window, ${cdStr(w.end - now)} left` };
+  return { cls: "past", txt: "passed" };
+}
+
+/* ---------- board ---------- */
+let timers = (store.get("efyi-timers", []) || []).filter(t => t && Number.isFinite(t.start) && Number.isFinite(t.end));
+const save = () => store.set("efyi-timers", timers);
+const keyOf = (t) => [t.name, t.sys, t.kind, t.start, t.end].join("|");
+function addTimers(list) { const have = new Set(timers.map(keyOf)); let n = 0; list.forEach(t => { if (!have.has(keyOf(t))) { timers.push(t); have.add(keyOf(t)); n++; } }); save(); renderBoard(); return n; }
+$("form").addEventListener("submit", (ev) => {
+  ev.preventDefault(); pending = compute();
+  if (!pending.length) { $("err").textContent = "Enter a date and time first."; return; }
+  const name = $("name").value.trim(), sys = $("sys").value.trim();
+  addTimers(pending.map(w => ({ name, sys, kind: w.kind, start: w.start, end: w.end })));
+  toast(`Added ${pending.length === 1 ? "timer" : pending.length + " timers"} to the board`);
+});
+function pingLine(t) {
+  const s = Math.floor(t.start / 1000), e = Math.floor(t.end / 1000);
+  const who = [t.name || "Structure", t.sys].filter(Boolean).join(" – ");
+  const when = t.start === t.end ? `<t:${s}:F>` : `<t:${s}:F> to <t:${e}:t>`;
+  return `**${who}** ${t.kind.toLowerCase()} timer ${when} (<t:${s}:R>) | ${rangeStr(t.start, t.end, "UTC")} EVE`;
+}
+function renderBoard() {
+  const now = Date.now(), list = timers.slice().sort((a, b) => a.start - b.start), local = ZONES[1].tz;
+  if (!list.length) { $("board").innerHTML = `<div class="empty">No timers yet. Add one above.</div>`; return; }
+  $("board").innerHTML = `<table><thead><tr><th>Status</th><th>Structure</th><th>Kind</th><th>UTC</th><th>Your time</th><th></th></tr></thead><tbody>${list.map((t) => {
+    const st = status(t, now);
+    return `<tr class="${st.cls}" data-k="${esc(keyOf(t))}"><td class="n cd" data-cd="${t.start}|${t.end}">${st.txt}</td>
+      <td class="nm">${esc(t.name || "Unnamed")}${t.sys ? `<span class="s">${esc(t.sys)}</span>` : ""}</td>
+      <td><span class="tag">${esc(t.kind)}</span></td>
+      <td class="n">${rangeStr(t.start, t.end, "UTC")}</td><td class="n">${rangeStr(t.start, t.end, local)}</td>
+      <td class="act"><button type="button" class="x" data-a="ping" title="Copy ping">Ping</button> <button type="button" class="x" data-a="del" title="Remove" aria-label="Remove">×</button></td></tr>`;
+  }).join("")}</tbody></table>`;
+}
+$("board").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-a]"); if (!b) return;
+  const k = b.closest("tr").getAttribute("data-k"), t = timers.find(x => keyOf(x) === k); if (!t) return;
+  if (b.dataset.a === "del") { timers = timers.filter(x => x !== t); save(); renderBoard(); }
+  else copy(pingLine(t), "Ping copied");
+});
+$("copyAll").onclick = () => {
+  const now = Date.now(), up = timers.filter(t => t.end >= now).sort((a, b) => a.start - b.start);
+  if (!up.length) return toast("Nothing upcoming to copy");
+  copy(up.map(pingLine).join("\n"), "Ping copied");
+};
+$("clrPast").onclick = () => { const now = Date.now(); timers = timers.filter(t => t.end >= now); save(); renderBoard(); };
+$("clrAll").onclick = () => { if (!timers.length) return; if (confirm("Remove all timers from this browser?")) { timers = []; save(); renderBoard(); } };
+
+/* ---------- sharing ---------- */
+const b64 = { enc: (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  dec: (s) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
+$("share").onclick = () => {
+  const up = timers.filter(t => t.end >= Date.now()); if (!up.length) return toast("Nothing upcoming to share");
+  const data = b64.enc(JSON.stringify(up.map(t => [t.name, t.sys, t.kind, t.start, t.end])));
+  copy(`${location.origin}${location.pathname}#t=${data}`, "Share link copied");
+};
+function importHash() {
+  const m = location.hash.match(/^#t=([\w-]+)$/); if (!m) return;
+  try {
+    const arr = JSON.parse(b64.dec(m[1]));
+    const list = arr.filter(a => Array.isArray(a) && Number.isFinite(a[3]) && Number.isFinite(a[4])).slice(0, 200)
+      .map(a => ({ name: String(a[0] || "").slice(0, 80), sys: String(a[1] || "").slice(0, 40), kind: String(a[2] || "Other").slice(0, 20), start: a[3], end: a[4] }));
+    const n = addTimers(list); toast(`Loaded ${n} timer${n === 1 ? "" : "s"} from link`);
+  } catch (e) { toast("Couldn't read that share link"); }
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+}
+
+/* ---------- helpers ---------- */
+let tt; function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1800); }
+function copy(text, msg) {
+  const done = () => toast(msg);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const a = document.createElement("textarea"); a.value = text; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Couldn't copy"); } a.remove(); }
+}
+function tick() {
+  const now = Date.now();
+  document.querySelectorAll("[data-cd]").forEach(el => {
+    const [s, e] = el.getAttribute("data-cd").split("|").map(Number), st = status({ start: s, end: e }, now);
+    el.textContent = st.txt;
+    const tr = el.closest("tr"); if (tr && el.classList.contains("cd")) { tr.classList.toggle("live", st.cls === "live"); tr.classList.toggle("past", st.cls === "past"); }
+  });
+}
+setInterval(() => { drawClocks(); tick(); }, 1000);
+
+buildZones(); drawClocks(); setNow(); setMode("est"); renderBoard(); importHash(); tick();
+})();
+</script>
+</body>
+</html>

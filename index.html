@@ -2,13 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Structure Age</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0; url=/age/">
-<link rel="canonical" href="https://evictions.fyi/age/">
-<script>location.replace("/age/" + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>evictions.fyi</title>
+<meta name="description" content="Tools for EVE Online evictions: structure age estimates and reinforcement timers.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#08090b;--panel:#0f1114;--title:#181b1f;--line:#262a30;--line2:#363b43;--fg:#d4d8dc;--muted:#7a828b;--accent:#f2a33a;--accent-dim:#8a5d1e;--sans:"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans);display:grid;align-content:center;justify-items:center;padding:24px max(12px,env(safe-area-inset-left,0px))}
+main{width:100%;max-width:640px;display:grid;gap:14px}
+h1{margin:0;font:600 22px var(--sans);color:var(--accent);letter-spacing:.02em}
+p{margin:0;color:var(--muted)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+a.tool{display:grid;gap:4px;padding:14px 16px;background:var(--panel);border:1px solid var(--line2);color:var(--fg);text-decoration:none}
+a.tool:hover,a.tool:focus-visible{border-color:var(--accent);background:var(--title);outline:none}
+a.tool b{font:600 16px var(--sans);color:#fff}
+a.tool:hover b,a.tool:focus-visible b{color:var(--accent)}
+a.tool span{color:var(--muted);font-size:12px}
+footer{font-size:11px;color:var(--muted)}
+</style>
 </head>
 <body>
-<p><a href="/age/">Structure Age</a></p>
+<main>
+  <header>
+    <h1>evictions.fyi</h1>
+    <p>Small tools for EVE Online evictions.</p>
+  </header>
+  <div class="tools">
+    <a class="tool" href="/age/"><b>Structure Age</b><span>Paste a show-info link or structure ID and get an estimate of when it was anchored.</span></a>
+    <a class="tool" href="/timer/"><b>Timers</b><span>Work out when a reinforced structure comes out, see it in every timezone, and keep a timer board.</span></a>
+  </div>
+  <footer>EVE Online and all related marks are property of CCP hf.</footer>
+</main>
 </body>
 </html>
