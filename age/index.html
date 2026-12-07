@@ -5,129 +5,128 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Structure Age</title>
 <meta name="description" content="Estimate when an EVE Online Upwell structure was anchored from its ID. Paste a show-info link.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script>try{if(localStorage.getItem("efyi-theme")==="light")document.documentElement.classList.add("light")}catch(e){}</script>
+<meta name="color-scheme" content="dark">
 <style>
 :root{
-  --bg:#2a2a2a; --panel:#333333; --sunk:#3b3b3b; --line:#484848; --fg:#ececec; --muted:#a6a6a6;
-  --accent:#8ab4f0; --accent-fg:#1c1c1c; --warn:#f0a35e; --warn-bg:#4a3626; --ok:#7fcf8c; --curve:#8ab4f0; --band:rgba(138,180,240,.16);
-  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --bg:#08090b; --panel:#0f1114; --title:#181b1f; --row:#13161a; --line:#262a30; --line2:#363b43;
+  --fg:#d4d8dc; --muted:#7a828b; --accent:#f2a33a; --accent-dim:#8a5d1e; --accent-fg:#14100a;
+  --warn:#e5603c; --ok:#79b97c; --curve:#8ea3b3; --band:rgba(242,163,58,.10);
+  --sans:"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,Consolas,"SFMono-Regular","Courier New",monospace;
   color-scheme:dark;
-}
-:root.light{
-  --bg:#f2f2f2; --panel:#ffffff; --sunk:#e8e8e8; --line:#d4d4d4; --fg:#1f1f1f; --muted:#616161;
-  --accent:#2f62a8; --accent-fg:#ffffff; --warn:#b4540f; --warn-bg:#fbeadb; --ok:#2f7d4a; --curve:#2f62a8; --band:rgba(47,98,168,.12);
-  color-scheme:light;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.45}
-.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:16px 40px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:grid;gap:10px}
 .wrap>*{min-width:0}
-h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0}
-h1{font-size:30px;line-height:1.05}
-h2{font-size:20px}
-h3{font-size:16px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 p{margin:0}
 .muted{color:var(--muted)}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
-.snap{font-size:13px;color:var(--muted)}
-.snap b{color:var(--fg);font-weight:600}
-button{font:600 13px var(--body);border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:7px 12px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-button:hover{border-color:var(--accent)}
-button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0}
-.input{padding:14px 16px;display:grid;gap:10px}
-textarea{width:100%;min-height:84px;resize:vertical;font:13px/1.5 var(--mono);background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
-textarea::placeholder{color:var(--muted);opacity:.8}
-.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+header.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:8px}
+h1{margin:0;font:600 15px var(--sans);color:var(--accent);letter-spacing:.02em}
+.snap{font-size:12px;color:var(--muted)}
+.snap b{color:var(--fg);font-weight:500}
+button{font:inherit;font-size:12px;border-radius:0;border:1px solid var(--line2);background:var(--title);color:var(--fg);padding:5px 14px;cursor:pointer}
+button:hover{border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+button.primary:hover{background:var(--accent);color:var(--accent-fg)}
+button:disabled{opacity:.45;cursor:default;border-color:var(--line2);background:var(--title);color:var(--muted)}
+button:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.panel{background:var(--panel);border:1px solid var(--line);min-width:0}
+.ph{background:var(--title);border-bottom:1px solid var(--line);padding:4px 10px;font-size:12px;color:var(--muted)}
+.pb{padding:10px 12px;display:grid;gap:8px}
+textarea{width:100%;min-height:76px;resize:vertical;font:12px/1.5 var(--mono);background:#0a0b0d;color:var(--fg);border:1px solid var(--line2);border-radius:0;padding:7px 9px}
+textarea::placeholder{color:#4f565e}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .row .grow{flex:1 1 220px;min-width:0}
 .legend{font-size:12px;color:var(--muted)}
 .err{color:var(--warn)}
 /* single result */
-.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 @media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
-.hero>div{padding:16px 18px;min-width:0}
+.hero>div{padding:12px 14px;min-width:0}
 .hero>div+div{border-left:1px solid var(--line)}
 @media (max-width:760px){.hero>div+div{border-left:0;border-top:1px solid var(--line)}}
-.sname{font:700 22px var(--display);letter-spacing:.01em;overflow-wrap:anywhere}
-.stype{color:var(--muted);font-size:13px}
-.big{font:600 34px/1.1 var(--mono);font-variant-numeric:tabular-nums;margin-top:12px}
-.sub{font-size:13px;color:var(--muted);margin-top:4px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+.sname{font:600 17px var(--sans);overflow-wrap:anywhere}
+.stype{color:var(--muted);font-size:12px}
+.big{font:500 28px/1.1 var(--mono);font-variant-numeric:tabular-nums;margin-top:12px;color:var(--accent)}
+.sub{font-size:12px;color:var(--muted);margin-top:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12px;margin:0}
 .kv dt{color:var(--muted)}
 .kv dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.badge{display:inline-block;font:600 11px var(--body);text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
 .badge.exact{border-color:var(--ok);color:var(--ok)}
-.badge.bound,.badge.proj{border-color:var(--warn);color:var(--warn)}
-.note{font-size:13px;color:var(--muted);margin-top:10px}
+.badge.bound,.badge.proj{border-color:var(--accent);color:var(--accent)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
 /* multi result */
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
-th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{padding:4px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover td{background:var(--row)}
 tr:last-child td{border-bottom:0}
-th{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--sunk)}
+th{font-weight:400;font-size:12px;color:var(--muted);background:var(--title)}
 td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
-td .s{display:block;color:var(--muted);font-size:12px}
+td .s{display:block;color:var(--muted);font-size:11px}
 td.name{white-space:normal;min-width:180px}
 /* chart */
-.chart{padding:14px 16px 10px;display:grid;gap:6px}
+.chart .pb{padding:10px 12px 6px}
 .chart svg{width:100%;height:auto;display:block;overflow:visible}
-.chart .ax{font:11px var(--mono);fill:var(--muted)}
+.chart .ax{font:10px var(--mono);fill:var(--muted)}
 .chart .grid{stroke:var(--line);stroke-width:1}
-.chart .curve{fill:none;stroke:var(--curve);stroke-width:2}
-.chart .mk{fill:var(--warn);stroke:var(--panel);stroke-width:2}
-.chart .mkl{font:600 11px var(--mono);fill:var(--fg)}
-details.how{padding:0}
-details.how>summary{padding:12px 16px;cursor:pointer;font:700 17px var(--display);letter-spacing:.03em}
-details.how>div{padding:0 16px 16px;display:grid;gap:10px;max-width:78ch}
+.chart .curve{fill:none;stroke:var(--curve);stroke-width:1.5}
+.chart .mk{fill:var(--accent);stroke:var(--bg);stroke-width:1.5}
+.chart .mkl{font:600 10px var(--mono);fill:var(--fg)}
+details.how>summary{padding:4px 10px;cursor:pointer;background:var(--title);font-size:12px;color:var(--muted);list-style:none}
+details.how>summary::before{content:"+ ";color:var(--accent)}
+details.how[open]>summary::before{content:"\2212  "}
+details.how[open]>summary{border-bottom:1px solid var(--line)}
+details.how>div{padding:10px 12px 12px;display:grid;gap:8px;max-width:78ch}
 details.how ul{margin:0;padding-left:18px;display:grid;gap:4px}
-footer{font-size:12px;color:var(--muted)}
+footer{font-size:11px;color:var(--muted)}
 footer a,details.how a{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div>
-      <h1>Structure Age</h1>
-      <div class="snap" id="snap">Loading the ID curve…</div>
-    </div>
-    <div class="row"><button id="themeBtn" aria-pressed="false">Light mode</button></div>
+    <h1>Structure Age</h1>
+    <div class="snap" id="snap">Loading the ID curve…</div>
   </header>
 
-  <form class="panel input" id="form">
-    <label for="q"><b>Paste show-info links or structure IDs.</b> <span class="muted">One or many. Drag the structure from your overview or locator into chat, then copy the link.</span></label>
-    <textarea id="q" spellcheck="false" autocomplete="off" placeholder="<url=showinfo:35832//1045000000000>J123456 - Home</url>&#10;1046400861408"></textarea>
-    <div class="row">
-      <span class="grow legend" id="status">Estimates use when nearby IDs were first seen. They are not confirmed anchor dates.</span>
-      <button type="button" id="clear">Clear</button>
-      <button type="submit" class="primary" id="go" disabled>Estimate</button>
+  <form class="panel" id="form">
+    <div class="ph">Structures</div>
+    <div class="pb">
+      <label for="q">Paste show-info links or 13-digit structure IDs, one per line. To get a link, drag the structure from your overview or locator into chat and copy it.</label>
+      <textarea id="q" spellcheck="false" autocomplete="off" placeholder="<url=showinfo:35832//1045000000000>J123456 - Home</url>&#10;1046400861408"></textarea>
+      <div class="row">
+        <span class="grow legend" id="status">Dates are estimates from when nearby IDs were first seen, not confirmed anchor dates.</span>
+        <button type="button" id="clear">Clear</button>
+        <button type="submit" class="primary" id="go" disabled>Estimate</button>
+      </div>
     </div>
   </form>
 
   <section id="out" hidden></section>
 
   <section class="panel chart" id="chartBox" hidden>
-    <h3>Where it sits on the ID curve</h3>
-    <div id="chart"></div>
-    <div class="legend">The line is the highest structure ID known to exist on each day. Dots are your structures.</div>
+    <div class="ph">ID curve</div>
+    <div class="pb">
+      <div id="chart"></div>
+      <div class="legend">Line: highest structure ID known to exist on each day. Dots: your structures.</div>
+    </div>
   </section>
 
   <details class="panel how">
     <summary>How the estimate works</summary>
     <div>
-      <p>EVE hands out item IDs in increasing order, so a newer structure has a higher ID. EVE Ref has logged every structure it can see several times a day, and its records go back to November 2016. That gives a first-seen date for about <span id="nIds">60,000</span> IDs.</p>
-      <p>A first sighting can only be late, never early. So a structure was anchored no later than the first sightings of the IDs above it. The curve takes the fifth-earliest of those sightings rather than the earliest, because IDs are allocated in blocks and the odd higher ID really is a little older than its neighbours.</p>
+      <p>EVE hands out item IDs in increasing order, so a newer structure has a higher ID. EVE Ref has logged every structure it can see several times a day since November 2016, which gives a first-seen date for about <span id="nIds">60,000</span> IDs.</p>
+      <p>A first sighting can only be late, never early, so a structure was anchored no later than the first sightings of the IDs above it. The curve uses the fifth-earliest of those sightings instead of the earliest, since IDs are allocated in blocks and the odd higher ID really is a little older than its neighbours.</p>
       <ul>
         <li><span class="badge exact">Seen</span> This ID was itself sighted, and its own sighting agrees with its neighbours.</li>
         <li><span class="badge">Between neighbours</span> Placed between the nearest days on the curve.</li>
-        <li><span class="badge bound">Before Nov 2016</span> Older than the data. Only a "no later than" date is possible.</li>
-        <li><span class="badge proj">Projected</span> Newer than anything sighted yet. Projected from the recent rate of new IDs.</li>
+        <li><span class="badge bound">Before Nov 2016</span> Older than the data, so only a "no later than" date is possible.</li>
+        <li><span class="badge proj">Projected</span> Newer than anything sighted yet, projected from the recent rate of new IDs.</li>
       </ul>
       <p>The range starts two days before the earlier neighbour, to allow for the 24-hour anchor timer and the delay before a structure is first seen.</p>
     </div>
@@ -147,12 +146,6 @@ const TYPES = {35825:"Raitaru",35826:"Azbel",35827:"Sotiyo",35832:"Astrahus",358
   40340:"Upwell Palatinate Keepstar",47512:"'Moreau' Fortizar",47513:"'Draccous' Fortizar",47514:"'Horizon' Fortizar",
   47515:"'Marginis' Fortizar",47516:"'Prometheus' Fortizar",81826:"Metenox Moon Drill"};
 
-/* ---------- theme ---------- */
-const root = document.documentElement, themeBtn = $("themeBtn");
-const syncTheme = () => { const l = root.classList.contains("light"); themeBtn.textContent = l ? "Dark mode" : "Light mode"; themeBtn.setAttribute("aria-pressed", String(l)); };
-themeBtn.onclick = () => { root.classList.toggle("light"); try { localStorage.setItem("efyi-theme", root.classList.contains("light") ? "light" : "dark"); } catch (e) {} syncTheme(); if (last) render(last); };
-syncTheme();
-
 /* ---------- data ---------- */
 let C = null, last = null;
 function undelta(a) { const o = new Array(a.length); let p = 0; for (let i = 0; i < a.length; i++) { p += a[i]; o[i] = p; } return o; }
@@ -164,7 +157,7 @@ fetch("data.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error
   const base = Date.parse(d.base + "T00:00:00Z");
   C = { base, days: undelta(d.k.d), hi: undelta(d.k.h), rid: undelta(d.r.i), rd: d.r.d, built: d.built, n: d.n };
   C.maxId = C.hi[C.hi.length - 1];
-  $("snap").innerHTML = `<b class="num">${d.n.toLocaleString("en-US")}</b> structures tracked since ${fmt(0, "month")} · data to <b>${fmt(C.days[C.days.length - 1])}</b>`;
+  $("snap").innerHTML = `<b class="num">${d.n.toLocaleString("en-US")}</b> IDs tracked since ${fmt(0, "month")} · data to <b>${fmt(C.days[C.days.length - 1])}</b>`;
   $("nIds").textContent = d.n.toLocaleString("en-US");
   $("go").disabled = false;
   const qs = new URLSearchParams(location.search).get("q");
@@ -259,7 +252,7 @@ function run() {
     st.innerHTML = `<span class="err">No structure ID found. Paste a show-info link or a 13-digit ID like 1045000000000.</span>`;
     return;
   }
-  st.innerHTML = bad ? `<span class="err">Skipped ${bad} number${bad > 1 ? "s" : ""} that ${bad > 1 ? "aren't" : "isn't"} a structure ID.</span>` : `Estimates use when nearby IDs were first seen. They are not confirmed anchor dates.`;
+  st.innerHTML = bad ? `<span class="err">Skipped ${bad} number${bad > 1 ? "s" : ""} that ${bad > 1 ? "aren't" : "isn't"} a structure ID.</span>` : `Dates are estimates from when nearby IDs were first seen, not confirmed anchor dates.`;
   const res = items.map(it => ({ ...it, e: estimate(it.id) }));
   last = res;
   render(res);
@@ -270,7 +263,7 @@ function render(res) {
   out.hidden = false;
   if (res.length === 1) {
     const r = res[0], h = headline(r.e), l = label(r), b = BADGE[r.e.method];
-    out.innerHTML = `<div class="panel hero">
+    out.innerHTML = `<div class="panel"><div class="ph">Result</div><div class="hero">
       <div>
         <div class="sname">${esc(l.title)}</div>
         <div class="stype">${[l.type, l.sys].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</div>
@@ -284,13 +277,13 @@ function render(res) {
           <dt>Structure ID</dt><dd>${r.id}</dd>
         </dl>
         <p class="note">${b[1]}</p>
-      </div></div>`;
+      </div></div></div>`;
   } else {
     const rows = res.map((r, k) => { const h = headline(r.e), l = label(r);
       return `<tr><td class="n muted">${k + 1}</td><td class="name">${esc(l.title)}<span class="s">${[l.type, l.sys].filter(Boolean).map(esc).join(" · ")}</span></td>
         <td class="n">${h.big}</td><td class="n">${r.e.mid != null ? ageText(r.e.mid) : r.e.method === "extrapolate-head" ? "over " + ageText(r.e.end) : "—"}</td>
         <td class="n">${range(r.e)}</td><td>${BADGE[r.e.method][0]}</td><td class="n">${r.id}</td></tr>`; }).join("");
-    out.innerHTML = `<div class="panel scroll"><table><thead><tr><th>#</th><th>Structure</th><th>Anchored</th><th>Age</th><th>Range</th><th>Basis</th><th>ID</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    out.innerHTML = `<div class="panel"><div class="ph">Results</div><div class="scroll"><table><thead><tr><th>#</th><th>Structure</th><th>Anchored</th><th>Age</th><th>Range</th><th>Basis</th><th>ID</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
   drawChart(res);
 }
@@ -312,7 +305,7 @@ function drawChart(res) {
   for (let yr = startY; yr <= endY; yr++) {
     const d = (Date.UTC(yr, 0, 1) - C.base) / DAY, x = X(d);
     grid += `<line class="grid" x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/>`;
-    if ((W >= 560 && endY - startY < 8) || yr % 2 === 0) grid += `<text class="ax" x="${x}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+    if ((W >= 560 && endY - startY < 8) || yr % 2 === 0) grid += `<text class="ax" x="${x}" y="${H - 5}" text-anchor="middle">${yr}</text>`;
   }
   let mk = "";
   const placed = [];
