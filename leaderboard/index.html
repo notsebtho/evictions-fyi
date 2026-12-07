@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Eviction Leaderboard</title>
+<meta name="description" content="Which EVE Online groups evict the most wormhole residents, counted from killmails: fuelled structures, residents and defence losses, not lone offline structures.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --bg:#08090b; --panel:#0f1114; --title:#181b1f; --row:#13161a; --line:#262a30; --line2:#363b43;
+  --fg:#d4d8dc; --muted:#7a828b; --accent:#f2a33a; --accent-dim:#8a5d1e; --accent-fg:#14100a;
+  --warn:#e5603c; --ok:#79b97c;
+  --sans:"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif; --mono:ui-monospace,Consolas,"SFMono-Regular","Courier New",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--sans)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:16px 40px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));display:grid;gap:10px}
+.wrap>*{min-width:0}
+p{margin:0}
+a{color:inherit}
+.muted{color:var(--muted)}
+header.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;border-bottom:1px solid var(--line2);padding-bottom:8px}
+h1{margin:0;font:600 15px var(--sans);color:var(--accent);letter-spacing:.02em}
+nav{display:flex;gap:14px;font-size:12px;margin-left:auto}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover,nav a[aria-current]{color:var(--fg)}
+nav a[aria-current]{border-bottom:1px solid var(--accent)}
+.snap{font-size:12px;color:var(--muted)}
+button,select,input{font:inherit;font-size:12px;border-radius:0;border:1px solid var(--line2);background:var(--title);color:var(--fg);padding:4px 10px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent);color:#fff}
+button[aria-pressed=true]{background:var(--accent-dim);border-color:var(--accent);color:#fff}
+input{background:#0a0b0d}
+input::placeholder{color:#4f565e}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,th:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.panel{background:var(--panel);border:1px solid var(--line);min-width:0}
+.ph{background:var(--title);border-bottom:1px solid var(--line);padding:4px 10px;font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:baseline}
+.ph b{color:var(--fg);font-weight:500}
+.ph span{margin-left:auto}
+.bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.seg{display:flex;flex-wrap:wrap}
+.seg button+button{border-left:0}
+.lbl{font-size:12px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:5px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover td{background:var(--row)}
+tr:last-child td{border-bottom:0}
+th{font-weight:400;font-size:12px;color:var(--muted);background:var(--title);user-select:none}
+th.s{cursor:pointer}
+th.s:hover{color:var(--fg)}
+th[aria-sort]{color:var(--accent)}
+th.n,td.n{text-align:right}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.rk{color:var(--muted);font-family:var(--mono)}
+td.name{white-space:normal;min-width:200px}
+td.name a{text-decoration:none}
+td.name a:hover{color:var(--accent)}
+.more{padding:6px 10px;border-top:1px solid var(--line)}
+td .s{display:block;color:var(--muted);font-size:11px;font-family:var(--mono)}
+td.isk{color:var(--accent)}
+.dim{color:var(--muted)}
+.empty{padding:16px 12px;color:var(--muted)}
+.ev{border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev>summary{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:4px 14px;padding:6px 10px;cursor:pointer;list-style:none;align-items:baseline}
+.ev>summary::-webkit-details-marker{display:none}
+.ev>summary:hover{background:var(--row)}
+.ev .sys{font-family:var(--mono)}
+.ev .sys small{display:block;color:var(--muted);font-size:11px}
+.ev .who{overflow-wrap:anywhere}
+.ev .who .vs{color:var(--muted)}
+.ev .meta{color:var(--muted);font-size:12px;text-align:right;font-family:var(--mono)}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap;margin-right:4px}
+.tag.ok{border-color:var(--ok);color:var(--ok)}
+.tag.cl{border-color:var(--line2);color:var(--muted)}
+.ev .body{padding:4px 10px 10px 116px;display:grid;gap:6px;font-size:12px}
+@media (max-width:700px){.ev>summary{grid-template-columns:minmax(0,1fr) auto}.ev .who{grid-column:1/-1;grid-row:2}.ev .body{padding-left:10px}}
+.ev .body table td{padding:2px 10px 2px 0;border:0}
+.ev .body a{color:var(--accent);text-decoration:none}
+details.how>summary{padding:4px 10px;cursor:pointer;background:var(--title);font-size:12px;color:var(--muted);list-style:none}
+details.how>summary::before{content:"+ ";color:var(--accent)}
+details.how[open]>summary::before{content:"\2212  "}
+details.how[open]>summary{border-bottom:1px solid var(--line)}
+details.how>div{padding:10px 12px 12px;display:grid;gap:8px;max-width:80ch}
+details.how ul{margin:0;padding-left:18px;display:grid;gap:4px}
+footer{font-size:11px;color:var(--muted)}
+footer a,details.how a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Eviction Leaderboard</h1>
+    <div class="snap" id="snap">Loading killmails…</div>
+    <nav><a href="/">Home</a><a href="/age/">Structure Age</a><a href="/timer/">Timers</a><a href="/leaderboard/" aria-current="page">Leaderboard</a></nav>
+  </header>
+
+  <section class="panel">
+    <div class="bar">
+      <div class="seg" id="win" role="group" aria-label="Period">
+        <button data-v="1">24H</button><button data-v="7">7D</button><button data-v="30" aria-pressed="true">30D</button>
+      </div>
+      <div class="seg" id="cls" role="group" aria-label="Wormhole class">
+        <button data-v="all" aria-pressed="true">All</button><button data-v="C1">C1</button><button data-v="C2">C2</button><button data-v="C3">C3</button><button data-v="C4">C4</button><button data-v="C5">C5</button><button data-v="C6">C6</button><button data-v="C13">C13</button><button data-v="Thera">Thera</button><button data-v="Drifter">Drifter</button>
+      </div>
+    </div>
+    <div class="bar">
+      <div class="seg" id="lvl" role="group" aria-label="Group by">
+        <button data-v="a" aria-pressed="true">Alliances</button><button data-v="c">Corporations</button>
+      </div>
+      <label class="lbl">Structures
+        <select id="hull"><option value="all">All</option><option value="upwell">Upwell</option><option value="tower">POS</option></select>
+      </label>
+      <label class="lbl">Min evictions <input id="min" type="number" min="1" value="1" style="width:56px"></label>
+      <input id="q" type="search" placeholder="Search name or ID" style="flex:1 1 180px;max-width:280px">
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr id="hdr">
+          <th>#</th><th id="grpH">Alliance</th>
+          <th class="n s" data-k="ev" tabindex="0">Evictions</th>
+          <th class="n s" data-k="st" tabindex="0">Structures</th>
+          <th class="n s" data-k="sys" tabindex="0">Systems</th>
+          <th class="n s" data-k="vic" tabindex="0">Victims</th>
+          <th class="n s" data-k="cl" tabindex="0">Cleanups</th>
+          <th class="n s" data-k="isk" tabindex="0">Value</th>
+          <th class="n s" data-k="last" tabindex="0">Last seen</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="more" id="more" hidden><button id="moreBtn"></button></div>
+  </section>
+
+  <section class="panel">
+    <div class="ph"><b>Events</b><span id="evCount"></span></div>
+    <div class="bar">
+      <div class="seg" id="evKind" role="group" aria-label="Event kind">
+        <button data-v="ev" aria-pressed="true">Evictions</button><button data-v="cl">Cleanups</button><button data-v="all">Both</button>
+      </div>
+      <span class="lbl" id="evFilter"></span>
+    </div>
+    <div id="events"></div>
+  </section>
+
+  <details class="panel how">
+    <summary>How it's counted</summary>
+    <div>
+      <p>Everything comes from public killmails in wormhole space. A structure kill on its own says little, since plenty of structures in wormholes are offline and long abandoned. So kills are grouped into events, and an event only counts as an eviction when there's evidence somebody was using the structures.</p>
+      <ul>
+        <li><b>Structures</b> are Upwell structures and POS control towers. Tower modules, customs offices and deployables show up as related losses instead.</li>
+        <li><b>Groups</b> are alliances, or the corp when it has no alliance. Known holding alliances and holding corps count as the group they belong to.</li>
+        <li><b>Events</b>: structure kills in one system, split wherever 4 or more days pass without one, then split by victim.</li>
+        <li><b>Residents</b> are groups seen on killmails in the system (killing or dying, Sleepers included) on 3 or more days in the 30 days before the event. The attackers never count as residents.</li>
+        <li><b>Victim</b> is the group that owned the structures, unless the owner is a small corp with no alliance that didn't live there. Then it's treated as a holding corp and the main resident group is the victim.</li>
+        <li>Residency only counts ships: losing a structure or a POS module on an earlier day doesn't make a group a resident.</li>
+        <li>The victim's ship losses during the event are <b>defended</b>, except ones that die within an hour after one of the victim's structures. Those were parked inside it and are tagged <b>ships inside</b>.</li>
+        <li>An event is an <b>eviction</b> if any Upwell structure had fuel, the victim was resident, or the victim lost ships in the system during it (defending or parked inside). Otherwise it's a <b>cleanup</b>. POS killmails carry no fuel information, so a POS needs residents or ship losses.</li>
+        <li><b>Credit</b>: every group on at least one structure kill gets the event once, however many structures died. Kills where nobody outside the owner's group took part are left out.</li>
+        <li><b>Value</b> is the structures, their fittings and fuel at ESI average prices, so it's a rough guide.</li>
+      </ul>
+    </div>
+  </details>
+
+  <footer>Data: <a href="https://data.everef.net/killmails/" rel="noopener">EVE Ref killmail archives</a> and ESI, refreshed daily. Kill links go to zKillboard. EVE Online and all related marks are property of CCP hf.</footer>
+</div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const st = {all: false, win: 30, cls: new Set(["all"]), lvl: "a", hull: "all", min: 1, q: "", sort: "ev", evKind: "ev"};
+let D = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const nm = id => D.names[String(id)] || "#" + id;
+const gname = k => nm(k.slice(1));
+const zk = k => `https://zkillboard.com/${k[0] === "a" ? "alliance" : "corporation"}/${k.slice(1)}/`;
+const isk = v => v >= 1e12 ? (v / 1e12).toFixed(2) + "T" : v >= 1e9 ? (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? (v / 1e6).toFixed(0) + "M" : v ? Math.round(v / 1e3) + "K" : "0";
+const when = t => new Date(t * 1000).toLocaleString(undefined, {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC"});
+const span = (a, b) => { const h = (b - a) / 3600; return h < 1 ? Math.round(h * 60) + "m" : h < 48 ? h.toFixed(1) + "h" : (h / 24).toFixed(1) + "d"; };
+
+function inFilter(e) {
+  if (e.t1 < D.through - st.win * 86400) return false;
+  if (!st.cls.has("all") && !st.cls.has(e.cls)) return false;
+  if (st.hull !== "all" && !e.st.some(s => D.kinds[s[1]] === st.hull)) return false;
+  return true;
+}
+
+function board(evs) {
+  const g = new Map();
+  for (const e of evs) {
+    const who = st.lvl === "a" ? e.ag : e.ac.map(c => "c" + c);
+    for (const k of who) {
+      let r = g.get(k);
+      if (!r) g.set(k, r = {k, ev: 0, st: 0, sys: new Set(), vic: new Set(), cl: 0, isk: 0, last: 0});
+      if (e.ev) {
+        r.ev++; r.st += e.st.length; r.sys.add(e.sys); r.vic.add(e.victim); r.isk += e.vs;
+        r.last = Math.max(r.last, e.t1);
+      } else r.cl++;
+    }
+  }
+  let rows = [...g.values()].map(r => ({...r, sys: r.sys.size, vic: r.vic.size}));
+  rows = rows.filter(r => r.ev >= st.min);
+  const q = st.q.trim().toLowerCase();
+  if (q) rows = rows.filter(r => r.k.slice(1) === q || gname(r.k).toLowerCase().includes(q));
+  const k = st.sort;
+  rows.sort((a, b) => b[k] - a[k] || b.ev - a.ev || b.st - a.st || b.isk - a.isk);
+  return rows;
+}
+
+function render() {
+  const evs = D.events.filter(inFilter);
+  $("#grpH").textContent = st.lvl === "a" ? "Alliance" : "Corporation";
+  document.querySelectorAll("#hdr th.s").forEach(th => th.toggleAttribute("aria-sort", th.dataset.k === st.sort));
+  const rows = board(evs);
+  const shown = st.all ? rows : rows.slice(0, 25);
+  $("#more").hidden = rows.length <= 25;
+  $("#moreBtn").textContent = st.all ? "Show top 25" : `Show all ${rows.length}`;
+  $("#rows").innerHTML = rows.length ? shown.map((r, i) => `<tr>
+    <td class="rk">#${i + 1}</td>
+    <td class="name"><a href="${zk(r.k)}" rel="noopener">${esc(gname(r.k))}</a><span class="s">${r.k.slice(1)}</span></td>
+    <td class="n">${r.ev}</td><td class="n">${r.st}</td><td class="n">${r.sys}</td><td class="n">${r.vic}</td>
+    <td class="n dim">${r.cl || ""}</td><td class="n isk">${isk(r.isk)}</td>
+    <td class="n dim">${r.last ? when(r.last) : ""}</td></tr>`).join("")
+    : `<tr><td colspan="9" class="empty">No groups match these filters.</td></tr>`;
+
+  const q = st.q.trim().toLowerCase();
+  let list = evs.filter(e => st.evKind === "all" || (st.evKind === "ev") === e.ev);
+  if (q) list = list.filter(e => [e.victim, ...e.ag, ...e.ac.map(c => "c" + c)].some(k =>
+    k.slice(1) === q || gname(k).toLowerCase().includes(q)) || nm(e.sys).toLowerCase().includes(q));
+  $("#evCount").textContent = `${list.length} shown`;
+  $("#evFilter").textContent = q ? `matching "${st.q.trim()}"` : "";
+  $("#events").innerHTML = list.length ? list.slice(0, 150).map(evHtml).join("") : `<div class="empty">No events match these filters.</div>`;
+}
+
+function evHtml(e) {
+  const hulls = {};
+  for (const s of e.st) hulls[nm(s[1])] = (hulls[nm(s[1])] || 0) + 1;
+  const hs = Object.entries(hulls).map(([n, c]) => c > 1 ? `${c}× ${n}` : n).join(", ");
+  const atk = e.ag.slice(0, 3).map(k => esc(gname(k))).join(", ") + (e.ag.length > 3 ? ` +${e.ag.length - 3}` : "");
+  const why = e.ev ? e.why.map(w => `<span class="tag ok">${{fuel: "fuelled", resident: "resident", defended: "defended", hangar: "ships inside"}[w]}</span>`).join("")
+                   : `<span class="tag cl">cleanup</span>`;
+  const rel = e.rel || {};
+  const relTxt = [["def", "defender"], ["hng", "stored in the structures"], ["att", "attacker"], ["oth", "other"], ["mod", "POS module / deployable"]]
+    .filter(([k]) => rel[k]).map(([k, n]) => `${rel[k]} ${n}`).join(", ");
+  const owners = e.owners.filter(o => o !== e.victim);
+  return `<details class="ev"><summary>
+    <div class="sys">${esc(nm(e.sys))}<small>${esc(e.cls)} · ${when(e.t1)}</small></div>
+    <div class="who">${why} <b>${esc(gname(e.victim))}</b> <span class="vs">by</span> ${atk || "—"}<div class="dim">${esc(hs)}</div></div>
+    <div class="meta">${isk(e.vs)}${e.st.length > 1 ? "<br>" + span(e.t0, e.t1) : ""}</div></summary>
+    <div class="body">
+      ${owners.length ? `<div>Structures owned by ${owners.map(o => `<a href="${zk(o)}" rel="noopener">${esc(gname(o))}</a>`).join(", ")} (holding)</div>` : ""}
+      <table>${e.st.map(s => `<tr><td><a href="https://zkillboard.com/kill/${s[0]}/" rel="noopener">${esc(nm(s[1]))}</a></td>
+        <td class="dim">${when(s[2])}</td><td class="dim">${D.kinds[s[1]] === "tower" ? "POS (no fuel data)" :
+        [s[3] ? s[3].toLocaleString() + " fuel" : "no fuel", s[4] ? "core" : "", s[5] ? s[5] + " service" + (s[5] > 1 ? "s" : "") : ""].filter(Boolean).join(" · ")}</td></tr>`).join("")}</table>
+      <div class="dim">Residents before: ${e.res.length ? e.res.map(k => esc(gname(k))).join(", ") : "none seen"}</div>
+      <div class="dim">Attackers: ${e.ag.map(k => `<a href="${zk(k)}" rel="noopener">${esc(gname(k))}</a>`).join(", ")}</div>
+      ${relTxt ? `<div class="dim">Related losses: ${relTxt} (${isk(e.vr)})</div>` : ""}
+      <div><a href="https://zkillboard.com/system/${e.sys}/" rel="noopener">${esc(nm(e.sys))} on zKillboard</a></div>
+    </div></details>`;
+}
+
+function seg(id, key, multi) {
+  $(id).addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const v = b.dataset.v;
+    if (multi) {
+      const s = st[key];
+      if (v === "all") { s.clear(); s.add("all"); }
+      else { s.delete("all"); s.has(v) ? s.delete(v) : s.add(v); if (!s.size) s.add("all"); }
+      $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", s.has(x.dataset.v)));
+    } else {
+      st[key] = isNaN(+v) ? v : +v;
+      $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    }
+    render();
+  });
+}
+seg("#win", "win"); seg("#cls", "cls", true); seg("#lvl", "lvl"); seg("#evKind", "evKind");
+$("#moreBtn").addEventListener("click", () => { st.all = !st.all; render(); });
+$("#hull").addEventListener("change", e => { st.hull = e.target.value; render(); });
+$("#min").addEventListener("input", e => { st.min = Math.max(1, +e.target.value || 1); render(); });
+$("#q").addEventListener("input", e => { st.q = e.target.value; render(); });
+document.querySelectorAll("#hdr th.s").forEach(th => {
+  const go = () => { st.sort = th.dataset.k; render(); };
+  th.addEventListener("click", go);
+  th.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+});
+
+fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
+  D = d;
+  const ev = d.events.filter(e => e.ev).length;
+  $("#snap").innerHTML = `Killmails through <b>${when(d.through)} UTC</b> · ${ev} evictions and ${d.events.length - ev} cleanups in the last 30 days`;
+  render();
+}).catch(() => { $("#snap").textContent = "Couldn't load the leaderboard data."; });
+</script>
+</body>
+</html>

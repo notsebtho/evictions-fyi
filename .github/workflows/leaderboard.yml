@@ -1,0 +1,60 @@
+# Rebuilds leaderboard/data.json (wormhole eviction leaderboard) from EVE Ref killmails every day.
+# The killmail extracts and ESI lookups live in the Actions cache, so a warm run only downloads new days.
+name: Eviction leaderboard
+
+on:
+  schedule:
+    - cron: "41 13 * * *" # EVE Ref publishes the previous day's killmail archive during the morning UTC
+  push:
+    branches: [main]
+    paths: ["pipeline/killmails.py", "pipeline/evictions.py", "pipeline/esi.py", "pipeline/parents.json", ".github/workflows/leaderboard.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: leaderboard-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore killmail cache
+        uses: actions/cache/restore@v4
+        with:
+          path: pipeline/cache
+          key: leaderboard-cache-${{ github.run_id }}
+          restore-keys: leaderboard-cache-
+
+      - name: Fetch wormhole killmails
+        working-directory: pipeline
+        run: python3 killmails.py
+
+      - name: Find evictions
+        working-directory: pipeline
+        run: python3 evictions.py
+
+      - name: Save killmail cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: pipeline/cache
+          key: leaderboard-cache-${{ github.run_id }}
+
+      - name: Commit data if it changed
+        run: |
+          git add leaderboard/data.json
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh eviction leaderboard"
+          git pull --rebase
+          git push
