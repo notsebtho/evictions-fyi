@@ -171,7 +171,10 @@ footer a,details.how a{color:var(--accent)}
         <li>Residency only counts killmails of ships. Shooting structures (which is what bashers do) or losing them doesn't make a group a resident.</li>
         <li>The victim's ship losses with a pilot on the killmail are <b>defended</b>. Its losses with no pilot are empty hulls that were parked in a structure or a POS forcefield, tagged <b>ships inside</b>.</li>
         <li>Attackers often board dropped hulls and blow them up for the insurance. Those killmails show the attacker as the victim, so an attacking-side loss within an hour after a structure died, shot only by the attacking side, also counts as <b>ships inside</b>.</li>
-        <li>An event is an <b>eviction</b> if any Upwell structure had fuel, the victim was resident, or the victim lost ships in the system during it (defending, or hulls that were parked inside). Otherwise it's a <b>cleanup</b>. POS killmails carry no fuel information, so a POS needs residents or ship losses.</li>
+        <li>An event with a citadel, engineering complex or refinery in it is an <b>eviction</b> if any of them had fuel, the victim was resident, or the victim lost ships in the system during it (defending, or hulls that were parked inside).</li>
+        <li>POS towers on their own need more: someone has to have defended them or kept ships inside the forcefield. Residency alone isn't enough, and POS killmails carry no fuel information.</li>
+        <li>Metenox drills on their own are never an eviction, and a Metenox's fuel doesn't count for any event.</li>
+        <li>Everything else is a <b>cleanup</b>.</li>
         <li><b>Credit</b> for each structure goes to the group that did the most damage to it, and that group gets the event once, however many structures died. Other groups on the killmails are listed as third parties and get no credit, unless they're known to belong to the credited group. Kills where nobody outside the owner's group took part are left out.</li>
         <li><b>Value</b> is the structures, their fittings and fuel at ESI average prices, so it's a rough guide.</li>
       </ul>

@@ -22,8 +22,11 @@ Definitions (agreed in design, see leaderboard/index.html "How it's counted"):
                Attackers often board dropped hulls and blow them up for insurance: an attacking-side
                loss within an hour after a structure died, shot only by the attacking side, is a
                boarded hull and also counts as 'hangar'.
-  Eviction     An event where any Upwell structure had fuel, or the victim was resident, or it lost
-               ships in the system during the event (defending or from hangars). Else a cleanup.
+  Eviction     With a citadel, engineering complex or refinery among its structures: any of them had
+               fuel, or the victim was resident, or it lost ships (defending or hulls from storage).
+               POS towers only (maybe with Metenox drills): only lost ships count, not residency.
+               Metenox drills only: never an eviction. Metenox fuel never counts.
+               Anything that isn't an eviction is a cleanup.
   Credit       On each structure kill, the group with the most damage. The event goes once to each
                such group (usually one). Other groups on the mails are third parties.
 """
@@ -43,7 +46,7 @@ PUBLISH_DAYS = 60
 WINDOW_BEFORE, WINDOW_AFTER = 12 * 3600, 6 * 3600  # related losses around the structure kills
 HANGAR_WINDOW = 3600  # attacker losses this soon after a structure died, shot by their own side, were boarded hulls
 
-UPWELL_CATEGORY, TOWER_GROUP = 65, 365
+UPWELL_CATEGORY, TOWER_GROUP, METENOX = 65, 365, 81826
 RELATED_CATEGORIES = {22, 23, 46}  # deployables, starbase modules, orbitals (customs offices)
 
 
@@ -202,12 +205,21 @@ def main():
                     cat = "oth"
                 rel[cat] += 1
                 rel_kms.append([r["i"], cat])
-            fueled = any(r.get("fuel") for r in structs if kind[r["v"][0]] == "upwell")
+            # Citadels, engineering complexes and refineries can be someone's home. A POS or a
+            # Metenox on its own can't carry an eviction on fuel or residency.
+            homes = [r for r in structs if kind[r["v"][0]] == "upwell" and r["v"][0] != METENOX]
+            fueled = any(r.get("fuel") for r in homes)
             why = [w for w, ok in (("fuel", fueled), ("resident", victim in residents),
                                    ("defended", rel["def"] > 0), ("hangar", rel["hng"] + rel["brd"] > 0)) if ok]
+            if homes:
+                is_ev = bool(why)
+            elif any(kind[r["v"][0]] == "tower" for r in structs):
+                is_ev = "defended" in why or "hangar" in why  # POS: someone fought or kept ships there
+            else:
+                is_ev = False  # only Metenox drills
             events.append({
                 "id": f"{s}_{structs[0]['i']}", "sys": s, "t0": a0, "t1": a1,
-                "ev": bool(why), "why": why, "victim": victim, "owners": owners,
+                "ev": is_ev, "why": why, "victim": victim, "owners": owners,
                 "res": sorted(residents, key=residents.get, reverse=True)[:5],
                 "st": [[r["i"], r["v"][0], r["t"], r.get("fuel", 0), r.get("core", 0), r.get("svc", 0)]
                        for r in structs],
