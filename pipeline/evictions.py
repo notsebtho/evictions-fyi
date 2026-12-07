@@ -22,6 +22,8 @@ Definitions (agreed in design, see leaderboard/index.html "How it's counted"):
                Attackers often board dropped hulls and blow them up for insurance: an attacking-side
                loss within an hour after a structure died, shot only by the attacking side, is a
                boarded hull and also counts as 'hangar'.
+  Fuel         Counts only on a structure with at least one service module fitted.
+  Pods         Capsule losses are listed but never count as defending or as ships inside.
   Eviction     With a citadel, engineering complex or refinery among its structures: any of them had
                fuel, or the victim was resident, or it lost ships (defending or hulls from storage).
                POS towers only (maybe with Metenox drills): only lost ships count, not residency.
@@ -47,6 +49,7 @@ WINDOW_BEFORE, WINDOW_AFTER = 12 * 3600, 6 * 3600  # related losses around the s
 HANGAR_WINDOW = 3600  # attacker losses this soon after a structure died, shot by their own side, were boarded hulls
 
 UPWELL_CATEGORY, TOWER_GROUP, METENOX = 65, 365, 81826
+CAPSULES = {670, 33328}  # a pod can't defend anything
 RELATED_CATEGORIES = {22, 23, 46}  # deployables, starbase modules, orbitals (customs offices)
 
 
@@ -194,6 +197,8 @@ def main():
                 vk = gkey(r["v"][1], r["v"][2]) if player(r["v"][1]) else None
                 if k == "module":
                     cat = "mod"
+                elif r["v"][0] in CAPSULES:
+                    cat = "pod"
                 elif vk in side:
                     cat = "def" if r.get("vc") else "hng"  # no pilot: an empty hull from storage
                 elif vk in everyone:
@@ -208,7 +213,9 @@ def main():
             # Citadels, engineering complexes and refineries can be someone's home. A POS or a
             # Metenox on its own can't carry an eviction on fuel or residency.
             homes = [r for r in structs if kind[r["v"][0]] == "upwell" and r["v"][0] != METENOX]
-            fueled = any(r.get("fuel") for r in homes)
+            # Fuel only matters if a service module was fitted to burn it: fuel with no services
+            # is a structure that sits in low power and goes abandoned.
+            fueled = any(r.get("fuel") and r.get("svc") for r in homes)
             why = [w for w, ok in (("fuel", fueled), ("resident", victim in residents),
                                    ("defended", rel["def"] > 0), ("hangar", rel["hng"] + rel["brd"] > 0)) if ok]
             if homes:

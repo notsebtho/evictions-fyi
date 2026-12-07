@@ -171,6 +171,8 @@ footer a,details.how a{color:var(--accent)}
         <li>Residency only counts killmails of ships. Shooting structures (which is what bashers do) or losing them doesn't make a group a resident.</li>
         <li>The victim's ship losses with a pilot on the killmail are <b>defended</b>. Its losses with no pilot are empty hulls that were parked in a structure or a POS forcefield, tagged <b>ships inside</b>.</li>
         <li>Attackers often board dropped hulls and blow them up for the insurance. Those killmails show the attacker as the victim, so an attacking-side loss within an hour after a structure died, shot only by the attacking side, also counts as <b>ships inside</b>.</li>
+        <li>Fuel only counts on a structure with a service module fitted. Fuel with nothing to burn it means the structure was sitting in low power on its way to abandoned.</li>
+        <li>Capsule losses never count as defending: a pod can't shoot.</li>
         <li>An event with a citadel, engineering complex or refinery in it is an <b>eviction</b> if any of them had fuel, the victim was resident, or the victim lost ships in the system during it (defending, or hulls that were parked inside).</li>
         <li>POS towers on their own need more: someone has to have defended them or kept ships inside the forcefield. Residency alone isn't enough, and POS killmails carry no fuel information.</li>
         <li>Metenox drills on their own are never an eviction, and a Metenox's fuel doesn't count for any event.</li>
@@ -273,7 +275,7 @@ function evHtml(e) {
   const why = e.ev ? e.why.map(w => `<span class="tag ok">${{fuel: "fuelled", resident: "resident", defended: "defended", hangar: "ships inside"}[w]}</span>`).join("")
                    : `<span class="tag cl">cleanup</span>`;
   const rel = e.rel || {};
-  const relTxt = [["def", "defender"], ["hng", "empty hulls"], ["brd", "hulls boarded by attackers"], ["att", "attacker"], ["tp", "third party"], ["oth", "other"], ["mod", "POS module / deployable"]]
+  const relTxt = [["def", "defender"], ["hng", "empty hulls"], ["brd", "hulls boarded by attackers"], ["pod", "capsule"], ["att", "attacker"], ["tp", "third party"], ["oth", "other"], ["mod", "POS module / deployable"]]
     .filter(([k]) => rel[k]).map(([k, n]) => `${rel[k]} ${n}`).join(", ");
   const owners = e.owners.filter(o => o !== e.victim);
   return `<details class="ev"><summary>
