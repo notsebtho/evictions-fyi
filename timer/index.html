@@ -117,7 +117,7 @@ footer{font-size:11px;color:var(--muted)}
           <button type="button" id="mEst" aria-pressed="true">From reinforce time</button>
           <button type="button" id="mExact" aria-pressed="false">Exact timer</button>
         </div>
-        <span class="muted" id="modeHelp">Enter when it was reinforced and the owner's timer hour. Everything is UTC (EVE time).</span>
+        <span class="muted" id="modeHelp">Enter when it was reinforced and the owner's timer hour. The timer hour is always UTC (EVE time).</span>
       </div>
       <div class="grid">
         <label class="f"><span>Structure</span><input id="name" placeholder="Name or type"></label>
@@ -133,8 +133,9 @@ footer{font-size:11px;color:var(--muted)}
           <select id="margin"><option value="0">Exact</option><option value="30">30</option><option value="90">90</option><option value="180">180</option></select></label>
       </div>
       <div class="grid">
-        <label class="f"><span id="dtLabel">Reinforced at, date (UTC)</span><input type="date" id="date" required></label>
-        <label class="f"><span id="tmLabel">Time (UTC)</span><input type="time" id="time" required></label>
+        <label class="f"><span id="dtLabel">Reinforced at, date</span><input type="date" id="date" required></label>
+        <label class="f"><span id="tmLabel">Time</span><input type="time" id="time" required></label>
+        <label class="f"><span>Entered in</span><select id="itz"><option value="utc">UTC (EVE time)</option><option value="local">Your time</option></select></label>
         <div class="f"><span>&nbsp;</span><div class="row"><button type="button" id="now">Now</button></div></div>
       </div>
       <div class="res" id="res" hidden></div>
@@ -210,6 +211,9 @@ const ZONES = [
   { id: "cn", label: "China", tz: "Asia/Shanghai" },
   { id: "au", label: "Australia East", tz: "Australia/Sydney" },
 ];
+const city = localTz.split("/").pop().replace(/_/g, " ");
+ZONES[1].label = `Your time (${city})`;
+for (let i = ZONES.length - 1; i >= 2; i--) if (ZONES[i].tz === localTz) ZONES.splice(i, 1);
 const DEFAULT_ON = ["pac", "est", "uk", "eu", "au"];
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -262,18 +266,25 @@ function setMode(m) {
   $("mEst").setAttribute("aria-pressed", String(m === "est")); $("mExact").setAttribute("aria-pressed", String(m === "exact"));
   document.querySelectorAll(".est").forEach(e => { e.hidden = m !== "est"; });
   document.querySelectorAll(".exact").forEach(e => { e.hidden = m !== "exact"; });
-  $("dtLabel").textContent = m === "est" ? "Reinforced at, date (UTC)" : "Timer ends, date (UTC)";
-  $("tmLabel").textContent = "Time (UTC)";
-  $("modeHelp").textContent = m === "est" ? "Enter when it was reinforced and the owner's timer hour. Everything is UTC (EVE time)." : "Enter the timer read from the game, in UTC. Add a window if it is only approximate.";
+  $("dtLabel").textContent = m === "est" ? "Reinforced at, date" : "Timer ends, date";
+  $("modeHelp").textContent = m === "est" ? "Enter when it was reinforced and the owner's timer hour. The timer hour is always UTC (EVE time)." : "Enter the timer read from the game. In-game timers are in EVE time (UTC). Add a window if it is only approximate.";
   renderRes();
 }
 $("mEst").onclick = () => setMode("est"); $("mExact").onclick = () => setMode("exact");
-function setNow() { const d = new Date(); $("date").value = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; $("time").value = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; renderRes(); }
+let curTz = "utc";
+function fill(ms, tz) {
+  const d = new Date(ms), u = tz === "utc";
+  const y = u ? d.getUTCFullYear() : d.getFullYear(), mo = u ? d.getUTCMonth() : d.getMonth(), da = u ? d.getUTCDate() : d.getDate();
+  const h = u ? d.getUTCHours() : d.getHours(), mi = u ? d.getUTCMinutes() : d.getMinutes();
+  $("date").value = `${y}-${pad(mo + 1)}-${pad(da)}`; $("time").value = `${pad(h)}:${pad(mi)}`;
+}
+function setNow() { fill(Math.floor(Date.now() / MIN) * MIN, curTz); renderRes(); }
 $("now").onclick = setNow;
+$("itz").onchange = () => { const ms = inputMs(); curTz = $("itz").value; store.set("efyi-itz", curTz); if (ms == null) setNow(); else { fill(ms, curTz); renderRes(); } };
 function inputMs() {
   const d = $("date").value, t = $("time").value; if (!d || !t) return null;
   const [y, m, dd] = d.split("-").map(Number), [hh, mm] = t.split(":").map(Number);
-  const ms = Date.UTC(y, m - 1, dd, hh, mm); return Number.isNaN(ms) ? null : ms;
+  const ms = curTz === "utc" ? Date.UTC(y, m - 1, dd, hh, mm) : new Date(y, m - 1, dd, hh, mm).getTime(); return Number.isNaN(ms) ? null : ms;
 }
 function compute() {
   const t = inputMs(); if (t == null) return [];
@@ -382,6 +393,7 @@ function tick() {
 }
 setInterval(() => { drawClocks(); tick(); }, 1000);
 
+curTz = store.get("efyi-itz", "utc") === "local" ? "local" : "utc"; $("itz").value = curTz;
 buildZones(); drawClocks(); setNow(); setMode("est"); renderBoard(); importHash(); tick();
 })();
 </script>
