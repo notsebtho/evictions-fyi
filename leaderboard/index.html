@@ -58,8 +58,14 @@ th.n,td.n{text-align:right}
 td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
 td.rk{color:var(--muted);font-family:var(--mono)}
 td.name{white-space:normal;min-width:200px}
-td.name a{text-decoration:none}
-td.name a:hover{color:var(--accent)}
+td.name button{all:unset;cursor:pointer;color:var(--fg)}
+td.name button:hover,td.name button:focus-visible{color:var(--accent);text-decoration:underline}
+td.name .s a{color:var(--muted);text-decoration:none}
+td.name .s a:hover{color:var(--accent)}
+tbody tr.sel td{background:var(--title)}
+tbody tr.sel td.name button{color:var(--accent)}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;border:1px solid var(--accent);padding:1px 2px 1px 8px;color:#fff}
+.chip button{border:0;padding:0 6px;background:none;color:var(--muted)}
 .more{padding:6px 10px;border-top:1px solid var(--line)}
 td .s{display:block;color:var(--muted);font-size:11px;font-family:var(--mono)}
 td.isk{color:var(--accent)}
@@ -106,7 +112,7 @@ footer a,details.how a{color:var(--accent)}
         <button data-v="1">24H</button><button data-v="7">7D</button><button data-v="30" aria-pressed="true">30D</button>
       </div>
       <div class="seg" id="cls" role="group" aria-label="Wormhole class">
-        <button data-v="all" aria-pressed="true">All</button><button data-v="C1">C1</button><button data-v="C2">C2</button><button data-v="C3">C3</button><button data-v="C4">C4</button><button data-v="C5">C5</button><button data-v="C6">C6</button><button data-v="C13">C13</button><button data-v="Thera">Thera</button><button data-v="Drifter">Drifter</button>
+        <button data-v="all" aria-pressed="true">All</button><button data-v="C1">C1</button><button data-v="C2">C2</button><button data-v="C3">C3</button><button data-v="C4">C4</button><button data-v="C5">C5</button><button data-v="C6">C6</button><button data-v="C13">C13</button>
       </div>
     </div>
     <div class="bar">
@@ -143,6 +149,10 @@ footer a,details.how a{color:var(--accent)}
       <div class="seg" id="evKind" role="group" aria-label="Event kind">
         <button data-v="ev" aria-pressed="true">Evictions</button><button data-v="cl">Cleanups</button><button data-v="all">Both</button>
       </div>
+      <div class="seg" id="role" role="group" aria-label="Role" hidden>
+        <button data-v="by" aria-pressed="true">By them</button><button data-v="vs">Against them</button>
+      </div>
+      <span class="chip" id="selChip" hidden><span id="selName"></span><button id="selClear" aria-label="Show all groups">×</button></span>
       <span class="lbl" id="evFilter"></span>
     </div>
     <div id="events"></div>
@@ -172,7 +182,7 @@ footer a,details.how a{color:var(--accent)}
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-const st = {all: false, win: 30, cls: new Set(["all"]), lvl: "a", hull: "all", min: 1, q: "", sort: "ev", evKind: "ev"};
+const st = {sel: null, role: "by", all: false, win: 30, cls: new Set(["all"]), lvl: "a", hull: "all", min: 1, q: "", sort: "ev", evKind: "ev"};
 let D = null;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -220,9 +230,9 @@ function render() {
   const shown = st.all ? rows : rows.slice(0, 25);
   $("#more").hidden = rows.length <= 25;
   $("#moreBtn").textContent = st.all ? "Show top 25" : `Show all ${rows.length}`;
-  $("#rows").innerHTML = rows.length ? shown.map((r, i) => `<tr>
+  $("#rows").innerHTML = rows.length ? shown.map((r, i) => `<tr${r.k === st.sel ? ' class="sel"' : ""}>
     <td class="rk">#${i + 1}</td>
-    <td class="name"><a href="${zk(r.k)}" rel="noopener">${esc(gname(r.k))}</a><span class="s">${r.k.slice(1)}</span></td>
+    <td class="name"><button data-k="${r.k}" title="Show this group's evictions">${esc(gname(r.k))}</button><span class="s"><a href="${zk(r.k)}" rel="noopener" title="zKillboard">${r.k.slice(1)} ↗</a></span></td>
     <td class="n">${r.ev}</td><td class="n">${r.st}</td><td class="n">${r.sys}</td><td class="n">${r.vic}</td>
     <td class="n dim">${r.cl || ""}</td><td class="n isk">${isk(r.isk)}</td>
     <td class="n dim">${r.last ? when(r.last) : ""}</td></tr>`).join("")
@@ -230,11 +240,25 @@ function render() {
 
   const q = st.q.trim().toLowerCase();
   let list = evs.filter(e => st.evKind === "all" || (st.evKind === "ev") === e.ev);
-  if (q) list = list.filter(e => [e.victim, ...e.ag, ...e.ac.map(c => "c" + c)].some(k =>
+  $("#role").hidden = $("#selChip").hidden = !st.sel;
+  if (st.sel) {
+    $("#selName").textContent = gname(st.sel);
+    list = list.filter(e => st.role === "by" ? byGroup(e, st.sel) : e.victim === st.sel || e.owners.includes(st.sel));
+  } else if (q) list = list.filter(e => [e.victim, ...e.ag, ...e.ac.map(c => "c" + c)].some(k =>
     k.slice(1) === q || gname(k).toLowerCase().includes(q)) || nm(e.sys).toLowerCase().includes(q));
   $("#evCount").textContent = `${list.length} shown`;
-  $("#evFilter").textContent = q ? `matching "${st.q.trim()}"` : "";
+  $("#evFilter").textContent = !st.sel && q ? `matching "${st.q.trim()}"` : "";
   $("#events").innerHTML = list.length ? list.slice(0, 150).map(evHtml).join("") : `<div class="empty">No events match these filters.</div>`;
+}
+
+const byGroup = (e, k) => e.ag.includes(k) || (k[0] === "c" && e.ac.includes(+k.slice(1)));
+
+function select(k) {
+  st.sel = k; st.role = "by";
+  $("#role").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "by"));
+  history.replaceState(null, "", k ? "#" + k : location.pathname);
+  render();
+  if (k) $("#events").closest("section").scrollIntoView({behavior: "smooth", block: "start"});
 }
 
 function evHtml(e) {
@@ -281,7 +305,9 @@ function seg(id, key, multi) {
     render();
   });
 }
-seg("#win", "win"); seg("#cls", "cls", true); seg("#lvl", "lvl"); seg("#evKind", "evKind");
+seg("#win", "win"); seg("#cls", "cls", true); seg("#lvl", "lvl"); seg("#evKind", "evKind"); seg("#role", "role");
+$("#rows").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) select(b.dataset.k === st.sel ? null : b.dataset.k); });
+$("#selClear").addEventListener("click", () => select(null));
 $("#moreBtn").addEventListener("click", () => { st.all = !st.all; render(); });
 $("#hull").addEventListener("change", e => { st.hull = e.target.value; render(); });
 $("#min").addEventListener("input", e => { st.min = Math.max(1, +e.target.value || 1); render(); });
@@ -294,6 +320,7 @@ document.querySelectorAll("#hdr th.s").forEach(th => {
 
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   D = d;
+  if (/^#[ac]\d+$/.test(location.hash)) st.sel = location.hash.slice(1);
   const ev = d.events.filter(e => e.ev).length;
   $("#snap").innerHTML = `Killmails through <b>${when(d.through)} UTC</b> · ${ev} evictions and ${d.events.length - ev} cleanups in the last 30 days`;
   render();
